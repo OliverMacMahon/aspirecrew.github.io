@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Layout: one narrow column, a navy header band, the Saturday card first, updates under it. */
+/* Layout: one narrow column, a navy header band, shout-outs and updates first, then the Saturday check. */
 :root{
   --navy:#1F3A5F; --hi:#F2B705; --bg:#F3F5F8; --card:#FFFFFF; --fg:#16212F; --muted:#5B6779;
   --line:#DCE2EA; --yes:#1E8E4E; --yes-bg:#E5F4EB; --no:#B4372B; --no-bg:#F9E7E5; --onhi:#1A1A1A;
@@ -88,7 +88,7 @@ select{width:100%;font:16px/1.4 var(--body);padding:12px;border-radius:10px;bord
 .seg button.on.urgent{background:var(--no);border-color:var(--no)}
 .nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:5;
   padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
-.nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.nav .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
 .nav button{appearance:none;border:0;background:transparent;color:var(--muted);font:600 11px/1.2 var(--body);padding:6px 0;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
 .nav button svg{width:24px;height:24px}
 .nav button.on{color:var(--fg);background:var(--bg)}
@@ -143,7 +143,8 @@ details.wp p{margin:6px 0 0}
 </div></header>
 <main class="wrap" id="app"></main>
 <nav class="nav" id="nav" hidden aria-label="Sections"><div class="in">
-  <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 15l2 2 4-4"/></svg>Saturday</button>
+  <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-tab="safety"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M13 7l-3 5h4l-3 5"/></svg>Safety</button>
   <button data-tab="fix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Fix it</button>
   <button data-tab="refer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6"/></svg>Refer</button>
   <button data-tab="say"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Speak up</button>
@@ -248,6 +249,7 @@ function demoCall(p){
         pulse:{open:demo.pulse.open,name:demo.pulse.name,done:!!demo.pulse.done[c]},
         info:demo.info,site:demo.site,newStarter:c==='ABC234',questions:demo.questions.filter(function(q){return q.code===c}),
         celebrate:{bday:who.bday||'',on:who.cel!=='N',bdayOn:who.cel==='Y'},myGear:who.gear||[{item:'Gloves (size L)',qty:2,status:'Done',added:new Date(Date.now()-6*864e5).toISOString().slice(0,10)}],
+        safety:{limit:50,km:30,sites:[{name:'Redbank (Paladin)',lat:-27.6,lon:152.87},{name:'Mango Hill (McNab)',lat:-27.24,lon:153.02},{name:'Lago Birtinya (Cube)',lat:-26.74,lon:153.12}]},
         wins:c==='TEST12'?[{date:new Date(Date.now()-5*864e5).toISOString().slice(0,10),site:'Redbank (Paladin)',from:'Site manager'}]:[]});
     }catch(e){rej(e)}
   },250)});
@@ -340,6 +342,7 @@ function render(){
   if(tab==='say')return renderSay();
   if(tab==='refer')return renderRefer();
   if(tab==='info')return renderInfo();
+  if(tab==='safety')return renderSafety();
   var rd=data.round||{},a=data.answer;
   var sat='';
   if(rd.sat&&rd.open){
@@ -356,7 +359,7 @@ function render(){
   }
   var al='';
   if(!data.alerts){
-    al='<section class="card q"><span class="eyebrow">Alerts</span><h2>Get a buzz when a Saturday check goes out</h2>';
+    al='<section class="card q"><span class="eyebrow">Alerts</span><h2>Get a buzz for shout-outs, Saturday checks and wind or storm warnings</h2>';
     if(isIOS&&!standalone||showIosHelp){
       al+='<p class="muted" style="margin:0">On iPhone, put the app on your home screen first:</p><ol class="steps"><li>Tap the Share button (square with an arrow) at the bottom of Safari</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b></li><li>Open Aspire Crew from your home screen and tap <b>Turn on alerts</b></li></ol>';
     }else{
@@ -365,16 +368,19 @@ function render(){
     al+='</section>';
   }
   var ups=data.updates||[];
-  var board='<section class="card"><span class="eyebrow">Updates from the office</span><div class="upd" style="margin-top:10px">'+
+  var board='<section class="card"><span class="eyebrow">Shout-outs and updates</span><div class="upd" style="margin-top:10px">'+
     (ups.length?ups.map(function(u){return postHtml(u,true)}).join(''):'<p class="muted" style="margin:0">No updates yet.</p>')+'</div></section>';
   var pu=data.pulse||{},pc='';
   if(pu.open&&!pu.done)pc=pulseHtml();
   else if(pu.open&&pu.done)pc='<section class="card"><span class="eyebrow">Check-in'+(pu.name?' · '+esc(pu.name):'')+'</span><p style="margin:8px 0 0" class="gotok">Done. Thanks for being straight with us.</p></section>';
-  sat=sat+pc+wxHtml();
-  if(data.newStarter)sat='<section class="card q" style="border:2px solid var(--hi)"><span class="eyebrow">New here?</span><h2>Welcome to Aspire</h2><p class="muted" style="margin:0">Your first day, what to bring and who to call are all in one place.</p><button class="btn hi" id="openWelcome">Open your welcome pack</button></section>'+sat;
+  sat=sat+pc;
+  var top=safetyBanner();
+  if(data.newStarter)top='<section class="card q" style="border:2px solid var(--hi)"><span class="eyebrow">New here?</span><h2>Welcome to Aspire</h2><p class="muted" style="margin:0">Your first day, what to bring and who to call are all in one place.</p><button class="btn hi" id="openWelcome">Open your welcome pack</button></section>'+top;
   var foot='<div class="row" style="justify-content:space-between"><button class="btn ghost small" id="refresh">Refresh</button>'+
     '<button class="btn ghost small" id="signout">Not '+esc(data.name)+'?</button></div>';
-  app.innerHTML=sat+al+board+foot;
+  // v22: community first. Shout-outs and updates on top, then the Saturday check, then alerts.
+  app.innerHTML=top+board+sat+al+foot;
+  var sb=$('#toSafety');if(sb)sb.onclick=function(){tab='safety';render();window.scrollTo(0,0)};
   app.querySelectorAll('.big').forEach(function(b){b.onclick=function(){answer(b.dataset.v)}});
   var ab=$('#alertsBtn');if(ab)ab.onclick=function(){turnOnAlerts(ab)};
   $('#refresh').onclick=function(){signIn(code)};
@@ -460,6 +466,59 @@ function wxHtml(){var st=data.site||{},w=st.weather;if(!w||!w.days||!w.days.leng
   return '<section class="card q"><span class="eyebrow">Weather at '+esc((st.name||'').replace(/\s*\(.*?\)\s*/g,' ').trim())+'</span><div class="wx">'+
     w.days.slice(0,2).map(function(d,i){var hi=d.gust>=w.limit;return '<div class="'+(hi?'warn':'')+'"><span class="small">'+dayName(d.date,i)+'</span><b>'+d.gust+' km/h</b><span class="small">gusts'+(hi?' · windy':'')+'</span><div class="small muted" style="margin-top:4px">'+d.temp+'° · '+d.rain+'% rain</div></div>'}).join('')+
     '</div><p class="small muted" style="margin:0">Forecast gusts near the ground. It\'s often windier up at the jib. <a href="https://www.bom.gov.au/qld/warnings/" target="_blank" rel="noopener" style="color:inherit">BOM warnings</a></p></section>'}
+/* ---------- v22: Safety tab (wind + storms within 30 km), live from Open-Meteo (free, no key) ---------- */
+var SAFE={at:0,data:null,err:'',busy:false};
+function safeRing(lat,lon,km){var dl=km/111,dn=km/(111*Math.cos(lat*Math.PI/180));return [[lat+dl,lon],[lat-dl,lon],[lat,lon+dn],[lat,lon-dn]]}
+function safeLoad(force){var S=data.safety||{},sites=S.sites||[];
+  if(!sites.length||SAFE.busy)return;if(!force&&(SAFE.data||SAFE.err)&&Date.now()-SAFE.at<5*60e3)return;
+  SAFE.busy=true;SAFE.err='';
+  var km=S.km||30,c=sites.map(function(s){return [s.lat,s.lon]}),r=[];sites.forEach(function(s){safeRing(s.lat,s.lon,km).forEach(function(p){r.push(p)})});
+  function q(pts,extra){return fetch('https://api.open-meteo.com/v1/forecast?latitude='+pts.map(function(p){return p[0].toFixed(3)}).join(',')+'&longitude='+pts.map(function(p){return p[1].toFixed(3)}).join(',')+extra+'&timezone=Australia%2FBrisbane')
+    .then(function(x){if(!x.ok)throw new Error('Weather service busy');return x.json()}).then(function(j){return Array.isArray(j)?j:[j]})}
+  Promise.all([q(c,'&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code&hourly=weather_code,wind_gusts_10m&forecast_hours=3&daily=wind_gusts_10m_max&forecast_days=2'),
+               q(r,'&hourly=weather_code&forecast_hours=3')]).then(function(res){
+    var C=res[0],R=res[1];
+    SAFE.data=sites.map(function(s,i){var x=C[i]||{},cu=x.current||{},hr=x.hourly||{},dy=x.daily||{};
+      var stormHere=(cu.weather_code>=95)||(hr.weather_code||[]).some(function(v){return v>=95});
+      var stormNear=false;for(var k=0;k<4;k++){var y=R[i*4+k];if(y&&y.hourly&&(y.hourly.weather_code||[]).some(function(v){return v>=95}))stormNear=true}
+      return {name:s.name,lat:s.lat,lon:s.lon,wind:Math.round(cu.wind_speed_10m||0),gust:Math.round(cu.wind_gusts_10m||0),dir:cu.wind_direction_10m,
+        today:Math.round((dy.wind_gusts_10m_max||[])[0]||0),tomorrow:Math.round((dy.wind_gusts_10m_max||[])[1]||0),
+        next3:Math.round(Math.max.apply(null,(hr.wind_gusts_10m||[0]))),storm:stormHere||stormNear,stormHere:stormHere}});
+    SAFE.at=Date.now();
+  }).catch(function(e){SAFE.err=(e&&e.message)||'Could not load the weather';SAFE.at=Date.now()}).then(function(){SAFE.busy=false;if(tab==='safety'||tab==='home')render()});
+}
+function safeShort(n){return String(n||'').replace(/\s*\(.*?\)\s*/g,' ').trim()}
+function safeMine(){var my=String(data.mySite||'').toLowerCase().replace(/\s*[–-]\s*tc\d.*$/,'').trim();if(!my||!SAFE.data)return null;
+  return SAFE.data.filter(function(x){var k=x.name.toLowerCase().replace(/\s*[–-]\s*tc\d.*$/,'').trim();return k===my||k.indexOf(my)===0||my.indexOf(k)===0})[0]||null}
+function safeLevel(x,lim){if(x.storm)return 'red';if(Math.max(x.gust,x.next3)>=lim)return 'red';if(Math.max(x.gust,x.next3,x.today)>=lim*0.8)return 'amber';return 'ok'}
+var DIRS=['N','NE','E','SE','S','SW','W','NW'];
+function safeDir(d){return d==null?'':DIRS[Math.round(d/45)%8]}
+function strikeMap(x){return 'https://map.blitzortung.org/#9/'+x.lat+'/'+x.lon}
+function safetyBanner(){safeLoad(false);var S=data.safety||{},m=safeMine();if(!m)return '';var lim=S.limit||50,lv=safeLevel(m,lim);if(lv==='ok')return '';
+  var t=m.storm?'⚡ Storm warning: thunderstorms forecast within '+(S.km||30)+' km of your site':'💨 Wind warning: gusts up to '+Math.max(m.gust,m.next3,m.today)+' km/h at your site';
+  return '<section class="card" style="border:2px solid '+(lv==='red'?'var(--no)':'var(--hi)')+'"><span class="eyebrow">Safety</span><h2 style="margin-top:6px">'+esc(t)+'</h2><button class="btn ghost small" id="toSafety">See the Safety page</button></section>'}
+function renderSafety(){var S=data.safety||{},lim=S.limit||50,km=S.km||30;safeLoad(false);
+  var h='<section class="card"><span class="eyebrow">Safety</span><h2 style="margin-top:6px">Wind and storms at every site</h2><p class="muted small" style="margin:6px 0 0">Wind limit for warnings: gusts of <b>'+lim+' km/h</b>. Storm warning: thunderstorms forecast within <b>'+km+' km</b>, now or in the next 2 hours.</p></section>';
+  if(!(S.sites||[]).length){app.innerHTML=h+'<section class="card"><p class="muted" style="margin:0">No site locations yet. The office needs to add addresses or map points on the Sites tab.</p></section>';return}
+  if(SAFE.err&&!SAFE.data){app.innerHTML=h+'<section class="card"><p style="margin:0">'+esc(SAFE.err)+'.</p><button class="btn ghost small" id="safeRetry" style="margin-top:10px">Try again</button></section>';$('#safeRetry').onclick=function(){safeLoad(true);render()};return}
+  if(!SAFE.data){app.innerHTML=h+'<section class="card"><p class="muted" style="margin:0">Checking the weather at each site…</p></section>';return}
+  function badge(lv,txt){var bg=lv==='red'?'var(--no)':lv==='amber'?'var(--hi)':'var(--yes)',fg=lv==='amber'?'#16212F':'#fff';return '<span class="chip" style="background:'+bg+';color:'+fg+';border:0">'+txt+'</span>'}
+  function stormTxt(x){return x.storm?(x.stormHere?'⚡ Storm at the site':'⚡ Storm within '+km+' km'):'No storms forecast'}
+  var m=safeMine(),list=SAFE.data.slice().sort(function(a,b){var o={red:0,amber:1,ok:2};return o[safeLevel(a,lim)]-o[safeLevel(b,lim)]||a.name.localeCompare(b.name)});
+  if(m){var lv=safeLevel(m,lim);
+    h+='<section class="card q" style="border:2px solid '+(lv==='red'?'var(--no)':lv==='amber'?'var(--hi)':'var(--line)')+'"><span class="eyebrow">Your site · '+esc(safeShort(m.name))+'</span>'+
+      '<div class="wx" style="margin-top:10px"><div class="'+(Math.max(m.gust,m.next3)>=lim?'warn':'')+'"><span class="small">Wind now</span><b>'+m.gust+' km/h</b><span class="small">gusts · steady '+m.wind+' from '+safeDir(m.dir)+'</span></div>'+
+      '<div class="'+(m.storm?'warn':'')+'"><span class="small">Lightning</span><b style="font-size:18px">'+(m.storm?'⚡ Warning':'Clear')+'</b><span class="small">'+esc(stormTxt(m))+'</span></div></div>'+
+      '<p class="small" style="margin:10px 0 0">Next 3 hours: gusts up to <b>'+m.next3+' km/h</b>. Today max <b>'+m.today+'</b>, tomorrow max <b>'+m.tomorrow+'</b> km/h.</p>'+
+      '<div class="row" style="margin-top:10px"><a class="btn ghost small" href="'+strikeMap(m)+'" target="_blank" rel="noopener">Live lightning map</a></div></section>';
+  }
+  h+='<section class="card"><span class="eyebrow">All sites</span><div style="margin-top:6px">'+list.map(function(x){var lv=safeLevel(x,lim);
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><div style="min-width:0"><b>'+esc(safeShort(x.name))+'</b><div class="small muted">Gusts '+x.gust+' now · '+x.next3+' next 3 hrs · '+esc(stormTxt(x))+'</div></div>'+
+      '<a href="'+strikeMap(x)+'" target="_blank" rel="noopener" style="text-decoration:none">'+badge(lv,lv==='red'?'Warning':lv==='amber'?'Watch':'OK')+'</a></div>'}).join('')+'</div></section>';
+  h+='<p class="small muted" style="margin:4px 4px 0">Forecast from Open-Meteo, wind 10 m above the ground. It\'s usually windier at the jib. The storm warning is a forecast, not live strikes: tap a site for the live lightning map. Always follow the site\'s wind and lightning rules and your supervisor. Updated '+new Date(SAFE.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})+'.</p>'+
+    '<div class="row"><button class="btn ghost small" id="safeRefresh">Refresh</button></div>';
+  app.innerHTML=h;$('#safeRefresh').onclick=function(){safeLoad(true);render()};
+}
 function renderInfo(){var I=data.info||{},st=data.site,qs=data.questions||[],wins=data.wins||[];
   var h='';
   // who to call
