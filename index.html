@@ -454,7 +454,7 @@ function renderSay(){
       .then(function(){sayForm={type:'Concern',site:'',msg:''};sayDone=true;renderSay()})
       .catch(function(e){b.disabled=false;toast(e.message)})};
 }
-function telA(n,label){var d=String(n||'').replace(/[^\d+]/g,'');return d?'<a class="btn ghost small" href="tel:'+d+'">'+esc(label||n)+'</a>':''}
+function telA(n,label){var d=String(n||'').replace(/[^\d+]/g,'');if(/^0{1,3}$/.test(d))d='000';return d?'<a class="btn ghost small" href="tel:'+d+'">'+esc(label||n)+'</a>':''}
 function dayName(ymd,i){return i===0?'Today':i===1?'Tomorrow':nice(ymd)}
 function wxHtml(){var st=data.site||{},w=st.weather;if(!w||!w.days||!w.days.length)return '';
   return '<section class="card q"><span class="eyebrow">Weather at '+esc((st.name||'').replace(/\s*\(.*?\)\s*/g,' ').trim())+'</span><div class="wx">'+
