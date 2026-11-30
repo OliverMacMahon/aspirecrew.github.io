@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aspire Crew</title>
+<meta name="theme-color" content="#1F3A5F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aspire Crew">
+<script src="config.js"></script>
+<!--APP-START-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column, a navy header band, the Saturday card first, updates under it. */
+:root{
+  --navy:#1F3A5F; --hi:#F2B705; --bg:#F3F5F8; --card:#FFFFFF; --fg:#16212F; --muted:#5B6779;
+  --line:#DCE2EA; --yes:#1E8E4E; --yes-bg:#E5F4EB; --no:#B4372B; --no-bg:#F9E7E5; --onhi:#1A1A1A;
+  --display:"Archivo", "Arial Narrow", system-ui, sans-serif; --body:"Inter", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E1622; --card:#172233; --fg:#E8EDF4; --muted:#9AA7B8; --line:#263449;
+  --yes:#4CC783; --yes-bg:#163326; --no:#F07A6E; --no-bg:#3A1D1B; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#0E1622; --card:#172233; --fg:#E8EDF4; --muted:#9AA7B8; --line:#263449;
+  --yes:#4CC783; --yes-bg:#163326; --no:#F07A6E; --no-bg:#3A1D1B; color-scheme:dark }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);-webkit-tap-highlight-color:transparent;min-height:100vh}
+.top{background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,env(safe-area-inset-right,0px)) 22px max(16px,env(safe-area-inset-left,0px));
+  background-image:repeating-linear-gradient(135deg,transparent 0 22px,rgba(242,183,5,.08) 22px 30px)}
+.top .in{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.mark{width:40px;height:40px;border-radius:10px;background:var(--hi);display:grid;place-items:center;flex:none}
+.mark svg{width:26px;height:26px}
+.brand{font:800 19px/1.1 var(--display);letter-spacing:.02em;text-transform:uppercase}
+.brand small{display:block;font:500 12px/1.3 var(--body);text-transform:none;letter-spacing:0;color:#C9D4E3}
+.wrap{max-width:520px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.eyebrow{font:600 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:26px;line-height:1.15;font-weight:800}
+h2{font-size:18px;font-weight:600}
+.date{display:inline-flex;align-items:baseline;gap:6px;background:var(--hi);color:var(--onhi);border-radius:8px;padding:4px 10px;font:800 15px/1.2 var(--display);text-transform:uppercase;letter-spacing:.03em}
+.q{display:flex;flex-direction:column;gap:12px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.big{appearance:none;border:2px solid var(--line);background:var(--card);color:var(--fg);border-radius:14px;padding:22px 8px;font:800 26px/1 var(--display);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;transition:transform .08s}
+.big:active{transform:scale(.97)}
+.big.yes.on{background:var(--yes);border-color:var(--yes);color:#fff}
+.big.no.on{background:var(--no);border-color:var(--no);color:#fff}
+.big:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.status{border-radius:12px;padding:12px 14px;font-weight:600}
+.status.yes{background:var(--yes-bg);color:var(--yes)} .status.no{background:var(--no-bg);color:var(--no)}
+.status.wait{background:var(--bg);color:var(--muted);font-weight:500}
+.muted{color:var(--muted)} .small{font-size:13px}
+.btn{appearance:none;border:0;border-radius:12px;padding:13px 16px;font:600 15px/1.2 var(--body);cursor:pointer;background:var(--navy);color:#fff}
+.btn.hi{background:var(--hi);color:var(--onhi)} .btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.upd{display:flex;flex-direction:column;gap:0}
+.post{padding:14px 0;border-top:1px solid var(--line)} .post:first-child{border-top:0;padding-top:4px}
+.post h3{margin:0 0 4px;font:600 16px/1.3 var(--body)}
+.post p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.post .when{font-size:12px;color:var(--muted);margin-top:6px}
+.pin{display:inline-block;font:600 10px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;background:var(--hi);color:var(--onhi);border-radius:4px;padding:4px 6px;margin-right:6px;vertical-align:2px}
+input,textarea{width:100%;font:16px/1.4 var(--body);padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+textarea{min-height:110px;resize:vertical}
+label{font-weight:600;font-size:13px;display:block;margin-bottom:6px}
+.field{display:flex;flex-direction:column}
+.code{letter-spacing:.3em;text-transform:uppercase;font:800 24px/1 var(--display);text-align:center}
+.tot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tot div{border-radius:12px;padding:12px;text-align:center}
+.tot b{display:block;font:800 30px/1 var(--display);font-variant-numeric:tabular-nums}
+.tot .y{background:var(--yes-bg);color:var(--yes)} .tot .n{background:var(--no-bg);color:var(--no)} .tot .w{background:var(--bg);color:var(--muted)}
+details{border-top:1px solid var(--line);padding-top:10px} summary{cursor:pointer;font-weight:600}
+.names{margin:8px 0 0;padding-left:18px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:calc(100% - 32px)}
+.err{color:var(--no);font-weight:600}
+.steps{margin:6px 0 0;padding-left:20px} .steps li{margin:4px 0}
+.demo{background:var(--hi);color:var(--onhi);text-align:center;font:600 12px/1.3 var(--body);padding:6px 12px}
+select{width:100%;font:16px/1.4 var(--body);padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg button{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:11px 4px;font:600 14px/1.2 var(--body);cursor:pointer}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.seg button.on.urgent{background:var(--no);border-color:var(--no)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:5;
+  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.nav button{appearance:none;border:0;background:transparent;color:var(--muted);font:600 11px/1.2 var(--body);padding:6px 0;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav button svg{width:24px;height:24px}
+.nav button.on{color:var(--fg);background:var(--bg)}
+.nav button.on svg{color:var(--navy)}
+:root[data-theme="dark"] .nav button.on svg{color:var(--hi)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .nav button.on svg{color:var(--hi)}}
+body.hasnav .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.job{padding:12px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.job:first-child{border-top:0;padding-top:2px}
+.job .t{min-width:0;overflow-wrap:anywhere}
+.chip{flex:none;font:600 11px/1 var(--body);letter-spacing:.04em;border-radius:999px;padding:6px 9px;background:var(--bg);color:var(--muted);white-space:nowrap}
+.chip.todo{background:var(--no-bg);color:var(--no)} .chip.prog{background:#FFF3CC;color:#7A5A00} .chip.done{background:var(--yes-bg);color:var(--yes)}
+.anon{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:12px;padding:12px 14px}
+.anon svg{flex:none;width:22px;height:22px;color:var(--muted);margin-top:1px}
+.thumb{max-height:140px;border-radius:10px;border:1px solid var(--line)}
+.post.shout{background:linear-gradient(0deg,transparent,transparent),var(--card)}
+.shoutbox{border-radius:12px;background:var(--hi);color:var(--onhi);padding:12px 14px;margin:6px 0}
+.shoutbox h3{margin:0 0 4px;font:800 16px/1.25 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.shoutbox .when{color:var(--onhi);opacity:.7}
+.got{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gotok{font-weight:600;color:var(--yes);font-size:14px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.scale button,.scale11 button{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;padding:10px 0;font:700 16px/1 var(--body);cursor:pointer}
+.scale button.on,.scale11 button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.scale11{display:grid;grid-template-columns:repeat(11,1fr);gap:3px}
+.scale11 button{padding:10px 0;font-size:13px;border-radius:8px}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.pulsecard{border:2px solid var(--hi)}
+.wx{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wx div{border-radius:12px;background:var(--bg);padding:12px}
+.wx b{display:block;font:800 22px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.wx .warn{background:var(--no-bg);color:var(--no)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px}
+.kv dt{color:var(--muted);font-weight:600} .kv dd{margin:0;overflow-wrap:anywhere}
+.call{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.call:first-child{border-top:0}
+.call a.btn{text-decoration:none;white-space:nowrap}
+.qa{padding:12px 0;border-top:1px solid var(--line)} .qa:first-child{border-top:0}
+.qa .rep{margin-top:8px;background:var(--yes-bg);border-radius:10px;padding:10px 12px}
+.win{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)} .win:first-child{border-top:0}
+.win .star{flex:none;width:30px;height:30px;border-radius:50%;background:var(--hi);color:var(--onhi);display:grid;place-items:center;font-weight:800}
+details.wp{border-top:1px solid var(--line);padding:10px 0} details.wp:first-of-type{border-top:0}
+details.wp p{margin:6px 0 0}
+@media (prefers-reduced-motion: reduce){.big{transition:none}}
+</style>
+</head>
+<body>
+<div id="demoBar" class="demo" hidden>Test preview with made-up data. Nothing is saved or sent.</div>
+<header class="top"><div class="in">
+  <div class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="#1F3A5F" stroke-width="2.2"><path d="M12 30V9M16 30V9M9 30h10M2 9h28M14 9V3"/><path stroke-width="1.3" d="M12 10l4 4M12 14l4 4M12 18l4 4M12 22l4 4M14 3L3 9M14 3l15 6M25 10v9"/><path fill="#1F3A5F" stroke="none" d="M2 10h5v4H2zM23.5 19h3v3h-3z"/></svg></div>
+  <div class="brand">Aspire Crew<small id="hello">Tower crane crew updates</small></div>
+</div></header>
+<main class="wrap" id="app"></main>
+<nav class="nav" id="nav" hidden aria-label="Sections"><div class="in">
+  <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M9 15l2 2 4-4"/></svg>Saturday</button>
+  <button data-tab="fix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Fix it</button>
+  <button data-tab="refer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M19 8v6M16 11h6"/></svg>Refer</button>
+  <button data-tab="say"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Speak up</button>
+  <button data-tab="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Info</button>
+</div></nav>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+var CFG = window.ASPIRE_CREW_CONFIG || {};
+var API = CFG.API_URL || '';
+var DEMO = !API;
+var $ = function(s){return document.querySelector(s)};
+var app = $('#app');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v);}catch(e){return null}}
+function toast(t){var el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(function(){el.hidden=true},2600)}
+var DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function nice(ymd){var m=String(ymd||'').match(/(\d{4})-(\d{2})-(\d{2})/);if(!m)return '';var d=new Date(+m[1],+m[2]-1,+m[3]);return DAYS[d.getDay()]+' '+d.getDate()+' '+MONS[d.getMonth()]}
+function when(iso){if(!iso)return '';var d=new Date(iso);if(isNaN(d))return '';var h=d.getHours(),mm=('0'+d.getMinutes()).slice(-2);return DAYS[d.getDay()]+' '+d.getDate()+' '+MONS[d.getMonth()]+', '+((h%12)||12)+':'+mm+(h<12?'am':'pm')}
+var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+
+/* ---------- demo back end (preview only) ---------- */
+var demo={
+  people:{ABC234:{name:'Oliver Macmahon',alerts:false},TEST12:{name:'Dylan Travers',alerts:true}},
+  round:{sat:nextSat(),question:'Can you work this Saturday?',open:true},
+  answers:{TEST12:'Yes'},auto:true,
+  sites:['Mt St Michaels (Bedford)','Beerwah (Bryants)','Lago Birtinya (Cube)','Michelle Court Cleveland (Javica)','Coopers Plains (Bryants)','Mount Gravatt East (Paladin)','Redbank (Paladin)','Aveo Robertson (Integral)'],
+  jobs:[{row:9,added:isoAgo(2).slice(0,10),who:'Dylan Travers',name:'Dylan Travers',site:'Redbank (Paladin)',area:'Cab',job:'Cab aircon blowing warm',pri:'This week',status:'In progress'}],
+  feedback:[{row:2,date:isoAgo(1).slice(0,10),type:'Idea',site:'',msg:'Could we get the Saturday roster out by Thursday arvo so we can plan the weekend?',status:'New'}],
+  others:{yes:['Dylan Travers','Rory Bell','Mo','Api','Tim Thompson','Luke Davis','Brandon Rhae (aka Rabbit)'],no:['Paul','Terry Mullens','Gary Hand'],
+    none:['Shane Weiver','Josh Thurgood','Beau Sutton','Mark Potts','Craig','Aaron','Adam Currie','Zac']},
+  pulse:{open:true,name:'Dec 2026',done:{},rows:[{site:4,crew:5,rec:9,comment:'Good bunch. Would like more notice on site moves.'},{site:3,crew:4,rec:7,comment:''}]},
+  refs:[{mate:'Kimba Tuala',by:'Dylan Travers',name:'Dylan Travers',status:'New referral'}],
+  questions:[{row:2,code:'TEST12',name:'Dylan Travers',asked:isoAgo(2),q:'Can I get my HRWL renewal paid for this time?',reply:'Yes mate, send me the receipt and I\'ll sort it with Natalie.',replied:isoAgo(1.5)}],
+  praise:[{worker:'Rory Bell',site:'Mount Gravatt East (Paladin)',from:'Site manager (Paladin)'},{worker:'Nathan Brebner',site:'Coopers Plains (Bryants)',from:'Site manager (Bryants)'}],
+  info:{welcome:[{title:'Welcome to Aspire',text:'Good to have you on board. This app is where you get Saturday checks, updates from the office, and everything you need for your first few weeks.'},
+    {title:'Your first day',text:'Get to site 30 minutes early. Ask for the site supervisor (see Who to call). Bring your HRWL ticket, white card and photo ID. Do the builder\'s induction before you start; your site\'s induction notes are under Your site.'},
+    {title:'What to bring',text:'Your usual PPE: hard hat, hi-vis, steel caps, gloves and glasses. Lunch and plenty of water, as most cabs have no fridge. Check Extra PPE and Cab notes under Your site.'},
+    {title:'Who to ask about what',text:'Pay, super and payslips: Natalie. Leave, site moves and anything else: Oliver. Something broken on the crane: log it in Fix it.'}],
+    calls:[{title:'Oliver (crewing, leave, site moves)',phone:'0429 690 822'},{title:'Natalie (pay and payslips)',phone:'0421 331 503'},{title:'Connor (crane maintenance)',phone:'0459 844 446'},{title:'Emergency',text:'Police, fire, ambulance',phone:'000'}]},
+  site:{name:'Redbank (Paladin)',address:'Example St, Redbank Plains QLD',start:'6:30',supervisor:'Site supervisor (example)',supMobile:'0400 000 000',firstAid:'Site office',medical:'Nearest medical centre (example)',parking:'Park on the street, not in the loading zone',ppe:'Long sleeves',induction:'Paladin induction on HammerTech before your first shift.',cab:'Cab has a fridge.',
+    weather:{limit:50,days:[{date:new Date().toISOString().slice(0,10),gust:34,wind:18,rain:20,temp:31},{date:new Date(Date.now()+864e5).toISOString().slice(0,10),gust:56,wind:27,rain:60,temp:29}]}},
+  updates:[
+    {row:4,posted:isoAgo(0.2),title:'Rory at Mt Gravatt East',msg:'Paladin\'s site manager rang to say Rory has been spot on since day one. Good work mate.',pinned:false,shown:true,shout:true},
+    {row:3,posted:isoAgo(1),title:'Christmas shutdown',msg:'Most sites finish Fri 19 Dec. Mt Gravatt East and Birtinya go to Tue 23 Dec and are back Mon 11 Jan. Your site lead will confirm yours.',pinned:true,shown:true,ask:true,reads:{TEST12:'Dylan Travers'}},
+    {row:2,posted:isoAgo(3),title:'Welcome to the crew app',msg:'This is where Saturday checks and Aspire news will land. Your answer is only seen by you and the office.',pinned:false,shown:true}
+  ]
+};
+function nextSat(){var d=new Date();var add=(6-d.getDay()+7)%7||7;d.setDate(d.getDate()+add);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function isoAgo(days){return new Date(Date.now()-days*864e5).toISOString()}
+function demoCall(p){
+  return new Promise(function(res,rej){setTimeout(function(){
+    try{
+      var boss=['admin','open','close','remind','post','hide','auto','fbread','pulseopen','pulseclose','reply','push'].indexOf(p.a)>-1;
+      if(boss){ if(String(p.k||'').toUpperCase()!=='BOSS')throw new Error('Wrong boss code. (Preview code: BOSS)');
+        if(p.a==='open'){demo.round={sat:p.sat||nextSat(),question:p.q||'Can you work this Saturday?',open:true};demo.answers={};demo.others.none=demo.others.none.concat(demo.others.yes,demo.others.no);demo.others.yes=[];demo.others.no=[];}
+        if(p.a==='close')demo.round.open=false;
+        if(p.a==='post'){if(!String(p.msg||'').trim())throw new Error('Write a message first.');demo.updates.unshift({row:Date.now(),posted:new Date().toISOString(),title:p.title||'',msg:p.msg,pinned:p.pin==='1',shown:true,shout:/shout/i.test(p.type||''),ask:p.ask==='1',reads:{}});}
+        if(p.a==='pulseopen'){demo.pulse={open:true,name:p.name||'Dec 2026',done:{},rows:[]}}
+        if(p.a==='pulseclose')demo.pulse.open=false;
+        if(p.a==='push'){if(!String(p.msg||'').trim())throw new Error('Write the alert message first.');}
+        if(p.a==='reply'){if(!String(p.text||'').trim())throw new Error('Type a reply first.');demo.questions.forEach(function(q){if(String(q.row)===String(p.row)){q.reply=p.text;q.replied=new Date().toISOString()}})}
+        if(p.a==='hide')demo.updates.forEach(function(u){if(String(u.row)===String(p.row))u.shown=false});
+        if(p.a==='auto')demo.auto=p.on==='1';
+        if(p.a==='fbread')demo.feedback.forEach(function(f){if(String(f.row)===String(p.row))f.status='Read'});
+        var pr=demo.pulse.rows,av=function(k){return pr.length?Math.round(pr.reduce(function(a,x){return a+x[k]},0)/pr.length*10)/10:null};
+        var r={round:demo.round,yes:demo.others.yes.slice(),no:demo.others.no.slice(),none:demo.others.none.slice(),alertsOn:9,
+          updates:demo.updates.map(function(u){var o=Object.assign({},u);o.confirmed=Object.keys(u.reads||{}).map(function(k){return u.reads[k]});return o}),
+          suggestSat:nextSat(),autoFriday:demo.auto,sites:demo.sites,jobs:demo.jobs,feedback:demo.feedback,refs:demo.refs,
+          people:['Dylan Travers','Oliver Macmahon','Rory Bell','Mo','Api','Paul','Terry Mullens','Gary Hand'],
+          pulse:{name:demo.pulse.name,open:demo.pulse.open,n:pr.length,site:av('site'),crew:av('crew'),rec:av('rec'),
+            nps:pr.length?Math.round((pr.filter(function(x){return x.rec>=9}).length-pr.filter(function(x){return x.rec<=6}).length)*100/pr.length):null,
+            comments:pr.map(function(x){return x.comment}).filter(String)},questions:demo.questions,praise:demo.praise,
+          stats:{month:'Nov 2026',onApp:44,opened30:31,alertsOn:27,satChecks:3,satRate:71,qAsked:6,qAnswered:5,qHours:3.4,jobs:4,gear:7,feedback:3,pulse:18,rec:7.9,refsTotal:2,shouts:5,gotRate:64}};
+        r.total=r.yes.length+r.no.length+r.none.length;
+        if(p.a==='open'&&p.push==='1'||p.a==='remind'||p.a==='post'&&p.push==='1'||p.a==='push')r.push={note:'Preview: no alert actually sent.'};
+        return res(r);
+      }
+      var c=String(p.c||'').toUpperCase(),who=demo.people[c];
+      if(!who)throw new Error('Code not found. Preview codes: ABC234 or TEST12');
+      if(p.a==='answer'){if(!demo.round.open)throw new Error('No Saturday check is open right now.');demo.answers[c]=p.v==='yes'?'Yes':'No';}
+      if(p.a==='alerts')who.alerts=p.on==='1';
+      if(p.a==='fix'){if(!String(p.job||'').trim())throw new Error('Say what needs fixing.');if(!p.site)throw new Error('Pick the site.');
+        demo.jobs.unshift({row:Date.now(),added:new Date().toISOString().slice(0,10),who:who.name,name:who.name,site:p.site,area:p.area||'',job:p.job,pri:p.pri,status:'To do'});}
+      if(p.a==='celebrate'){if(p.bday&&!/^\d{1,2}\/\d{1,2}$/.test(p.bday))throw new Error('Put your birthday as day/month, e.g. 14/03.');who.bday=p.bday;who.cel=p.on==='1'?'Y':'N'}
+      if(p.a==='gear'){if(!p.item)throw new Error('What do you need?');if(!p.site)throw new Error('Pick the site.');(who.gear=who.gear||[]).unshift({item:p.item+(p.size?' (size '+p.size+')':''),qty:p.qty||1,status:'To do',added:new Date().toISOString().slice(0,10)})}
+      if(p.a==='ask'){if(!String(p.q||'').trim())throw new Error('Type your question first.');demo.questions.unshift({row:Date.now(),code:c,name:who.name,asked:new Date().toISOString(),q:p.q,reply:'',replied:''})}
+      if(p.a==='gotit')demo.updates.forEach(function(u){if(String(u.row)===String(p.row)){u.reads=u.reads||{};u.reads[c]=who.name}});
+      if(p.a==='refer'){if(!String(p.mate||'').trim())throw new Error('What\'s your mate\'s name?');if(String(p.phone||'').replace(/\D/g,'').length<8)throw new Error('Put in a phone number for them.');
+        if(p.ok!=='1')throw new Error('Tick the box to say your mate is happy for us to call.');demo.refs.unshift({mate:p.mate,by:who.name,name:who.name,status:'New referral'});}
+      if(p.a==='pulse'){if(!demo.pulse.open)throw new Error('The check-in has closed.');if(demo.pulse.done[c])throw new Error('You\'ve already done this one. Thanks!');
+        if(!(p.site>=1&&p.crew>=1&&p.rec!==''&&p.rec!=null))throw new Error('Answer all three questions first.');demo.pulse.done[c]=1;demo.pulse.rows.push({site:+p.site,crew:+p.crew,rec:+p.rec,comment:p.comment||''});}
+      if(p.a==='say'){if(!String(p.msg||'').trim())throw new Error('Write something first.');
+        demo.feedback.unshift({row:Date.now(),date:new Date().toISOString().slice(0,10),type:p.type,site:p.site||'',msg:p.msg,status:'New'});return res({ok:true,saved:'say'});}
+      res({name:who.name.split(' ')[0],round:demo.round,answer:demo.answers[c]||'',alerts:who.alerts,
+        updates:demo.updates.filter(function(u){return u.shown}).map(function(u){var o=Object.assign({},u);o.gotit=!!(u.reads&&u.reads[c]);delete o.reads;return o}),
+        sites:demo.sites,mySite:c==='TEST12'?'Redbank (Paladin)':'',myJobs:demo.jobs.filter(function(j){return j.name===who.name}),saved:p.a,
+        myRefs:demo.refs.filter(function(x){return x.name===who.name}).map(function(x){return {mate:x.mate.split(' ')[0],status:'With the office'}}),
+        referral:{blurb:'Know a good operator or dogman? Send their details and the office will give them a call.'},
+        pulse:{open:demo.pulse.open,name:demo.pulse.name,done:!!demo.pulse.done[c]},
+        info:demo.info,site:demo.site,newStarter:c==='ABC234',questions:demo.questions.filter(function(q){return q.code===c}),
+        celebrate:{bday:who.bday||'',on:who.cel!=='N',bdayOn:who.cel==='Y'},myGear:who.gear||[{item:'Gloves (size L)',qty:2,status:'Done',added:new Date(Date.now()-6*864e5).toISOString().slice(0,10)}],
+        wins:c==='TEST12'?[{date:new Date(Date.now()-5*864e5).toISOString().slice(0,10),site:'Redbank (Paladin)',from:'Site manager'}]:[]});
+    }catch(e){rej(e)}
+  },250)});
+}
+function call(p){
+  if(DEMO)return demoCall(p);
+  return fetch(API,{method:'POST',body:JSON.stringify(p),headers:{'Content-Type':'text/plain;charset=utf-8'}})
+    .then(function(r){return r.json()}).then(function(j){if(j.error)throw new Error(j.error);return j});
+}
+
+/* ---------- push (OneSignal) ---------- */
+var pushReady=false;
+function loadPush(){
+  if(DEMO||!CFG.ONESIGNAL_APP_ID||!('serviceWorker' in navigator))return;
+  var base=location.pathname.replace(/[^\/]*$/,'');
+  window.OneSignalDeferred=window.OneSignalDeferred||[];
+  var s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;document.head.appendChild(s);
+  OneSignalDeferred.push(function(OneSignal){
+    return OneSignal.init({appId:CFG.ONESIGNAL_APP_ID,serviceWorkerPath:base.slice(1)+'OneSignalSDKWorker.js',serviceWorkerParam:{scope:base},allowLocalhostAsSecureOrigin:true})
+      .then(function(){pushReady=true;var c=store('aspireCode');if(c)OneSignal.login(c)});
+  });
+}
+function turnOnAlerts(btn){
+  if(DEMO){call({a:'alerts',c:code,on:'1'}).then(function(d){data=d;render();toast('Preview: alerts would turn on here')});return}
+  if(isIOS&&!standalone){showIosHelp=true;render();return}
+  if(!window.OneSignalDeferred){toast('Alerts are not set up yet');return}
+  btn.disabled=true;
+  OneSignalDeferred.push(function(OneSignal){
+    return OneSignal.Notifications.requestPermission().then(function(){
+      return OneSignal.login(code).then(function(){
+        var ok=OneSignal.Notifications.permission;
+        return call({a:'alerts',c:code,on:ok?'1':'0'}).then(function(d){data=d;render();toast(ok?'Alerts on':'Alerts are blocked. Turn them on in phone settings.')});
+      });
+    }).catch(function(e){btn.disabled=false;toast(e.message||'Could not turn on alerts')});
+  });
+}
+
+/* ---------- screens ---------- */
+var code='',data=null,boss=null,showIosHelp=false,busy=false,tab='home';
+var fixForm={site:'',area:'',job:'',pri:'This week',photo:''},sayForm={type:'Concern',site:'',msg:''},sayDone=false;
+var welcomeOpen=false,askText='';
+var refForm={mate:'',phone:'',role:'Either',suburb:'',note:'',ok:false},pulseForm={site:0,crew:0,rec:-1,where:'',comment:''},pulseOpenUI=false;
+var nav=$('#nav');
+nav.querySelectorAll('button').forEach(function(b){b.onclick=function(){tab=b.dataset.tab;sayDone=false;render();window.scrollTo(0,0)}});
+function showNav(on){nav.hidden=!on;document.body.classList.toggle('hasnav',on);
+  nav.querySelectorAll('button').forEach(function(b){var o=b.dataset.tab===tab;b.classList.toggle('on',o);if(o)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+
+function screenCode(msg){
+  showNav(false);
+  $('#hello').textContent='Tower crane crew updates';
+  app.innerHTML='<section class="card q"><span class="eyebrow">Sign in</span><h1>Enter your crew code</h1>'+
+  '<p class="muted" style="margin:0">It\'s the 6 letters at the end of the link Oliver texted you.</p>'+
+  '<form id="f" class="q"><input id="codeIn" class="code" maxlength="10" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Crew code">'+
+  (msg?'<div class="err">'+esc(msg)+'</div>':'')+'<button class="btn hi" type="submit">Open</button></form>'+
+  (DEMO?'<p class="small muted" style="margin:0">Preview codes: <b>ABC234</b> (no answer yet) or <b>TEST12</b>. Boss screen: tap "Office" below, code <b>BOSS</b>.</p>':'')+'</section>'+bossLink();
+  $('#f').onsubmit=function(e){e.preventDefault();var c=$('#codeIn').value.trim().toUpperCase();if(c)signIn(c)};
+}
+function bossLink(){return '<p class="small muted" style="text-align:center;margin:0"><a href="#office" style="color:inherit">Office</a></p>'}
+
+function signIn(c){
+  app.innerHTML='<p class="muted">Loading…</p>';
+  call({a:'me',c:c}).then(function(d){code=c;store('aspireCode',c);data=d;render();
+    if(window.OneSignalDeferred&&pushReady)OneSignalDeferred.push(function(O){O.login(c)});
+  }).catch(function(e){store('aspireCode',null);screenCode(e.message)});
+}
+
+function render(){
+  if(!data)return;
+  showNav(true);
+  $('#hello').textContent='G\'day '+data.name;
+  if(tab==='fix')return renderFix();
+  if(tab==='say')return renderSay();
+  if(tab==='refer')return renderRefer();
+  if(tab==='info')return renderInfo();
+  var rd=data.round||{},a=data.answer;
+  var sat='';
+  if(rd.sat&&rd.open){
+    sat='<section class="card q" aria-live="polite"><span class="eyebrow">Saturday check</span>'+
+      '<div><span class="date">'+esc(nice(rd.sat))+'</span></div><h1>'+esc(rd.question)+'</h1>'+
+      '<div class="btns"><button class="big yes'+(a==='Yes'?' on':'')+'" data-v="yes" aria-pressed="'+(a==='Yes')+'">Yes</button>'+
+      '<button class="big no'+(a==='No'?' on':'')+'" data-v="no" aria-pressed="'+(a==='No')+'">No</button></div>'+
+      (a?'<div class="status '+(a==='Yes'?'yes':'no')+'">You said '+(a==='Yes'?'yes, you can work':'no, not this one')+'. Tap the other button to change it.</div>'
+        :'<div class="status wait">Not answered yet. Only you and the office see your answer.</div>')+'</section>';
+  }else{
+    sat='<section class="card"><span class="eyebrow">Saturday check</span><h2 style="margin-top:8px">Nothing to answer right now</h2>'+
+      '<p class="muted" style="margin:6px 0 0">When the office asks about a Saturday, it shows up here'+(data.alerts?' and your phone will buzz.':'.')+'</p>'+
+      (rd.sat&&a?'<div class="status '+(a==='Yes'?'yes':'no')+'" style="margin-top:10px">For '+esc(nice(rd.sat))+' you said '+esc(a.toLowerCase())+'.</div>':'')+'</section>';
+  }
+  var al='';
+  if(!data.alerts){
+    al='<section class="card q"><span class="eyebrow">Alerts</span><h2>Get a buzz when a Saturday check goes out</h2>';
+    if(isIOS&&!standalone||showIosHelp){
+      al+='<p class="muted" style="margin:0">On iPhone, put the app on your home screen first:</p><ol class="steps"><li>Tap the Share button (square with an arrow) at the bottom of Safari</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b></li><li>Open Aspire Crew from your home screen and tap <b>Turn on alerts</b></li></ol>';
+    }else{
+      al+='<div class="row"><button class="btn" id="alertsBtn">Turn on alerts</button></div>';
+    }
+    al+='</section>';
+  }
+  var ups=data.updates||[];
+  var board='<section class="card"><span class="eyebrow">Updates from the office</span><div class="upd" style="margin-top:10px">'+
+    (ups.length?ups.map(function(u){return postHtml(u,true)}).join(''):'<p class="muted" style="margin:0">No updates yet.</p>')+'</div></section>';
+  var pu=data.pulse||{},pc='';
+  if(pu.open&&!pu.done)pc=pulseHtml();
+  else if(pu.open&&pu.done)pc='<section class="card"><span class="eyebrow">Check-in'+(pu.name?' · '+esc(pu.name):'')+'</span><p style="margin:8px 0 0" class="gotok">Done. Thanks for being straight with us.</p></section>';
+  sat=sat+pc+wxHtml();
+  if(data.newStarter)sat='<section class="card q" style="border:2px solid var(--hi)"><span class="eyebrow">New here?</span><h2>Welcome to Aspire</h2><p class="muted" style="margin:0">Your first day, what to bring and who to call are all in one place.</p><button class="btn hi" id="openWelcome">Open your welcome pack</button></section>'+sat;
+  var foot='<div class="row" style="justify-content:space-between"><button class="btn ghost small" id="refresh">Refresh</button>'+
+    '<button class="btn ghost small" id="signout">Not '+esc(data.name)+'?</button></div>';
+  app.innerHTML=sat+al+board+foot;
+  app.querySelectorAll('.big').forEach(function(b){b.onclick=function(){answer(b.dataset.v)}});
+  var ab=$('#alertsBtn');if(ab)ab.onclick=function(){turnOnAlerts(ab)};
+  $('#refresh').onclick=function(){signIn(code)};
+  app.querySelectorAll('[data-got]').forEach(function(b){b.onclick=function(){b.disabled=true;call({a:'gotit',c:code,row:b.dataset.got}).then(function(d){data=d;render();toast('Thanks')}).catch(function(e){b.disabled=false;toast(e.message)})}});
+  if(pc&&!pu.done)bindPulse();
+  var ow=$('#openWelcome');if(ow)ow.onclick=function(){tab='info';welcomeOpen=true;render();window.scrollTo(0,0)};
+  $('#signout').onclick=function(){store('aspireCode',null);code='';data=null;screenCode()};
+}
+function chip(st){st=st||'To do';var c=/done/i.test(st)?'done':/progress/i.test(st)?'prog':'todo';return '<span class="chip '+c+'">'+esc(st)+'</span>'}
+function siteOpts(sel,blank){return '<option value="">'+blank+'</option>'+(data.sites||[]).map(function(s){return '<option'+(s===sel?' selected':'')+'>'+esc(s)+'</option>'}).join('')}
+function seg(id,opts,val){return '<div class="seg" id="'+id+'" role="group">'+opts.map(function(o){return '<button type="button" data-v="'+esc(o)+'" class="'+(o===val?'on':'')+(o==='Urgent'?' urgent':'')+'" aria-pressed="'+(o===val)+'">'+esc(o)+'</button>'}).join('')+'</div>'}
+function bindSeg(id,cb){document.querySelectorAll('#'+id+' button').forEach(function(b){b.onclick=function(){cb(b.dataset.v);document.querySelectorAll('#'+id+' button').forEach(function(x){var o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-pressed',o)})}})}
+var fixMode='fix',gearForm={item:'',size:'',qty:'1',note:''};
+var GEAR=['Gloves','Hi-vis shirt','Radio battery','Radio handpiece','Harness or lanyard','Other'];
+function fixToggle(){return '<div class="seg" id="fmode" role="group" style="margin-bottom:0"><button type="button" data-v="fix" class="'+(fixMode==='fix'?'on':'')+'">Something broken</button><button type="button" data-v="gear" class="'+(fixMode==='gear'?'on':'')+'">Need gear</button></div>'}
+function bindFixToggle(){document.querySelectorAll('#fmode button').forEach(function(b){b.onclick=function(){fixMode=b.dataset.v;renderFix()}})}
+function renderGear(){var f=gearForm,mine=data.myGear||[];
+  app.innerHTML=fixToggle()+'<section class="card q"><span class="eyebrow">Gear request</span><h1>Need some gear?</h1>'+
+    '<div class="field"><label for="gi">What do you need?</label><select id="gi"><option value="">Pick one</option>'+GEAR.map(function(x){return '<option'+(x===f.item?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
+    '<div class="row" style="flex-wrap:nowrap"><div class="field" style="flex:1;min-width:0"><label for="gs">Size <span class="muted" style="font-weight:400">(if it has one)</span></label><input id="gs" placeholder="e.g. L, 10" value="'+esc(f.size)+'"></div>'+
+    '<div class="field" style="width:90px"><label for="gq">How many</label><input id="gq" type="number" inputmode="numeric" min="1" max="20" value="'+esc(f.qty)+'"></div></div>'+
+    '<div class="field"><label for="gst">Site</label><select id="gst">'+siteOpts(fixForm.site,'Pick the site')+'</select></div>'+
+    '<div class="field"><label for="gn">Anything else? <span class="muted" style="font-weight:400">(optional)</span></label><input id="gn" placeholder="e.g. mine are torn, for the new starter" value="'+esc(f.note)+'"></div>'+
+    '<p class="small muted" style="margin:0">Goes on the office\'s site to-do list.</p><button class="btn hi" id="gsend">Send request</button></section>'+
+    '<section class="card"><span class="eyebrow">Your gear requests</span><div style="margin-top:10px">'+
+    (mine.length?mine.map(function(x){return '<div class="job"><div class="t"><b>'+esc(x.item)+'</b><div class="small muted">x'+esc(x.qty)+' · '+esc(nice(x.added))+'</div></div>'+chip(x.status)+'</div>'}).join(''):'<p class="muted" style="margin:0">Nothing yet.</p>')+'</div></section>';
+  bindFixToggle();var g=function(id){return document.getElementById(id)};
+  g('gi').onchange=function(){f.item=this.value};g('gs').oninput=function(){f.size=this.value};g('gq').oninput=function(){f.qty=this.value};g('gst').onchange=function(){fixForm.site=this.value};g('gn').oninput=function(){f.note=this.value};
+  g('gsend').onclick=function(){var b=this;b.disabled=true;b.textContent='Sending…';
+    call({a:'gear',c:code,item:f.item,size:f.size,qty:f.qty,site:fixForm.site,note:f.note}).then(function(d){data=d;gearForm={item:'',size:'',qty:'1',note:''};renderGear();toast('Gear request sent')})
+      .catch(function(e){b.disabled=false;b.textContent='Send request';toast(e.message)})};
+}
+function renderFix(){
+  if(!fixForm.site){var m=data.mySite||'';fixForm.site=(data.sites||[]).filter(function(s){return s===m||s.indexOf(m)===0&&m})[0]||''}
+  if(fixMode==='gear')return renderGear();
+  var jobs=data.myJobs||[];
+  app.innerHTML=fixToggle()+'<section class="card q"><span class="eyebrow">Maintenance request</span><h1>Something need fixing?</h1>'+
+    '<div class="field"><label for="fs">Site</label><select id="fs">'+siteOpts(fixForm.site,'Pick the site')+'</select></div>'+
+    '<div class="field"><label for="fa">Crane or area <span class="muted" style="font-weight:400">(optional)</span></label><input id="fa" placeholder="e.g. cab, hoist, TC2, loading bay" value="'+esc(fixForm.area)+'"></div>'+
+    '<div class="field"><label for="fj">What\'s wrong?</label><textarea id="fj" placeholder="What you noticed and where">'+esc(fixForm.job)+'</textarea></div>'+
+    '<div class="field"><label>How urgent?</label>'+seg('fp',['Urgent','This week','When possible'],fixForm.pri)+'</div>'+
+    '<div class="field"><label for="fph">Photo <span class="muted" style="font-weight:400">(optional)</span></label><input id="fph" type="file" accept="image/*">'+
+    (fixForm.photo?'<img class="thumb" src="'+fixForm.photo+'" alt="Photo to send" style="margin-top:8px">':'')+'</div>'+
+    '<p class="small muted" style="margin:0">If it\'s unsafe, stop work and call your supervisor first. This goes on the maintenance list for Connor and the office.</p>'+
+    '<button class="btn hi" id="fsend">Send request</button></section>'+
+    '<section class="card"><span class="eyebrow">Your requests</span><div style="margin-top:10px">'+
+    (jobs.length?jobs.map(function(j){return '<div class="job"><div class="t"><b>'+esc(j.job)+'</b><div class="small muted">'+esc(j.site)+(j.area?' · '+esc(j.area):'')+' · '+esc(nice(j.added))+'</div></div>'+chip(j.status)+'</div>'}).join('')
+      :'<p class="muted" style="margin:0">Nothing logged yet.</p>')+'</div></section>';
+  bindFixToggle();
+  var g=function(id){return document.getElementById(id)};
+  g('fs').onchange=function(){fixForm.site=this.value};g('fa').oninput=function(){fixForm.area=this.value};g('fj').oninput=function(){fixForm.job=this.value};
+  bindSeg('fp',function(v){fixForm.pri=v});
+  g('fph').onchange=function(){var f=this.files&&this.files[0];if(!f)return;shrink(f).then(function(u){fixForm.photo=u;renderFix()}).catch(function(){toast('Could not read that photo')})};
+  g('fsend').onclick=function(){var b=this;b.disabled=true;b.textContent='Sending…';
+    call({a:'fix',c:code,site:fixForm.site,area:fixForm.area,job:fixForm.job,pri:fixForm.pri,photo:fixForm.photo})
+      .then(function(d){data=d;fixForm={site:fixForm.site,area:'',job:'',pri:'This week',photo:''};renderFix();toast('Request sent')})
+      .catch(function(e){b.disabled=false;b.textContent='Send request';toast(e.message)})};
+}
+function shrink(file){return new Promise(function(res,rej){var img=new Image(),url=URL.createObjectURL(file);
+  img.onload=function(){var m=1280,w=img.width,h=img.height,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.72))};
+  img.onerror=rej;img.src=url})}
+function renderSay(){
+  if(sayDone){app.innerHTML='<section class="card q"><span class="eyebrow">Speak up</span><h1>Thanks. It\'s with the office.</h1><p class="muted" style="margin:0">Your name wasn\'t saved with it. If you want a reply, say so in a message to Oliver directly.</p><button class="btn ghost" id="again">Send another</button></section>';
+    $('#again').onclick=function(){sayDone=false;renderSay()};return}
+  app.innerHTML='<section class="card q"><span class="eyebrow">Speak up</span><h1>Raise a concern or share an idea</h1>'+
+    '<div class="anon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div class="small"><b>Anonymous.</b> Your name and code are not saved, only the date. Leave out anything that gives away who you are if you want it to stay that way.</div></div>'+
+    '<div class="field"><label>What is it?</label>'+seg('st',['Concern','Feedback','Idea'],sayForm.type)+'</div>'+
+    '<div class="field"><label for="ss">Site <span class="muted" style="font-weight:400">(optional)</span></label><select id="ss">'+siteOpts(sayForm.site,'Not about one site')+'</select></div>'+
+    '<div class="field"><label for="sm">Message</label><textarea id="sm" placeholder="Say it how it is">'+esc(sayForm.msg)+'</textarea></div>'+
+    '<p class="small muted" style="margin:0">For pay questions, talk to Natalie. For anything urgent or unsafe on site, call your supervisor. Want a reply? Use <b>Ask the office</b> under Info (that one isn\'t anonymous).</p>'+
+    '<button class="btn hi" id="ssend">Send anonymously</button></section>';
+  var g=function(id){return document.getElementById(id)};
+  bindSeg('st',function(v){sayForm.type=v});g('ss').onchange=function(){sayForm.site=this.value};g('sm').oninput=function(){sayForm.msg=this.value};
+  g('ssend').onclick=function(){var b=this;b.disabled=true;
+    call({a:'say',c:code,type:sayForm.type,site:sayForm.site,msg:sayForm.msg})
+      .then(function(){sayForm={type:'Concern',site:'',msg:''};sayDone=true;renderSay()})
+      .catch(function(e){b.disabled=false;toast(e.message)})};
+}
+function telA(n,label){var d=String(n||'').replace(/[^\d+]/g,'');return d?'<a class="btn ghost small" href="tel:'+d+'">'+esc(label||n)+'</a>':''}
+function dayName(ymd,i){return i===0?'Today':i===1?'Tomorrow':nice(ymd)}
+function wxHtml(){var st=data.site||{},w=st.weather;if(!w||!w.days||!w.days.length)return '';
+  return '<section class="card q"><span class="eyebrow">Weather at '+esc((st.name||'').replace(/\s*\(.*?\)\s*/g,' ').trim())+'</span><div class="wx">'+
+    w.days.slice(0,2).map(function(d,i){var hi=d.gust>=w.limit;return '<div class="'+(hi?'warn':'')+'"><span class="small">'+dayName(d.date,i)+'</span><b>'+d.gust+' km/h</b><span class="small">gusts'+(hi?' · windy':'')+'</span><div class="small muted" style="margin-top:4px">'+d.temp+'° · '+d.rain+'% rain</div></div>'}).join('')+
+    '</div><p class="small muted" style="margin:0">Forecast gusts near the ground. It\'s often windier up at the jib. <a href="https://www.bom.gov.au/qld/warnings/" target="_blank" rel="noopener" style="color:inherit">BOM warnings</a></p></section>'}
+function renderInfo(){var I=data.info||{},st=data.site,qs=data.questions||[],wins=data.wins||[];
+  var h='';
+  // who to call
+  var calls=(I.calls||[]).slice();
+  if(st&&st.supMobile)calls.splice(0,0,{title:(st.supervisor||'Site supervisor')+' (your site)',phone:st.supMobile});
+  h+='<section class="card"><span class="eyebrow">Who to call</span><div style="margin-top:8px">'+calls.map(function(c){return '<div class="call"><div style="min-width:0"><b>'+esc(c.title)+'</b>'+(c.text?'<div class="small muted">'+esc(c.text)+'</div>':'')+'</div>'+telA(c.phone,c.phone==='000'?'Call 000':'Call')+'</div>'}).join('')+'</div></section>';
+  // your site
+  if(st&&st.name){var kv=function(k,v){return v?'<dt>'+k+'</dt><dd>'+v+'</dd>':''};
+    h+='<section class="card q"><span class="eyebrow">Your site</span><h2>'+esc(st.name)+'</h2><dl class="kv" style="margin:0">'+
+      kv('Address',st.address?'<a href="https://maps.google.com/?q='+encodeURIComponent(st.address)+'" target="_blank" rel="noopener" style="color:inherit">'+esc(st.address)+'</a>':'')+
+      kv('Start',esc(st.start))+kv('Parking',esc(st.parking))+kv('Extra PPE',esc(st.ppe))+kv('First aid',esc(st.firstAid))+kv('Medical',esc(st.medical))+kv('Induction',esc(st.induction))+kv('Cab',esc(st.cab))+
+      '</dl></section>'}
+  // ask the office
+  h+='<section class="card q"><span class="eyebrow">Ask the office</span><h2>Got a question?</h2><p class="muted small" style="margin:0">Only you and the office see this. It\'s not anonymous, so you\'ll get a reply here.</p>'+
+    '<textarea id="askq" style="min-height:80px" placeholder="e.g. Can I swap my RDO next month?">'+esc(askText)+'</textarea><button class="btn" id="asksend">Send to the office</button>'+
+    (qs.length?'<div>'+qs.map(function(q){return '<div class="qa"><div class="small muted">You asked · '+esc(when(q.asked))+'</div><div style="white-space:pre-wrap">'+esc(q.q)+'</div>'+(q.reply?'<div class="rep"><div class="small" style="font-weight:600">Office reply · '+esc(when(q.replied))+'</div><div style="white-space:pre-wrap">'+esc(q.reply)+'</div></div>':'<div class="small muted" style="margin-top:6px">Waiting on a reply</div>')+'</div>'}).join('')+'</div>':'')+'</section>';
+  // wins
+  h+='<section class="card"><span class="eyebrow">My wins</span><div style="margin-top:8px">'+(wins.length?wins.map(function(w){return '<div class="win"><span class="star" aria-hidden="true">★</span><div><b>Great feedback from '+esc(w.from)+'</b><div class="small muted">'+esc(w.site)+(w.date?' · '+esc(nice(w.date)):'')+'</div></div></div>'}).join(''):'<p class="muted" style="margin:0">When a builder gives you a rap, it shows up here.</p>')+'</div></section>';
+  var C=data.celebrate||{};
+  h+='<section class="card q"><span class="eyebrow">Celebrations</span><h2>Birthdays and Aspire anniversaries</h2>'+
+    '<p class="muted small" style="margin:0">We post a shout-out on the board on your Aspire anniversary. Add your birthday (day and month only) if you want one for that too.</p>'+
+    '<div class="field"><label for="cb">Birthday <span class="muted" style="font-weight:400">(dd/mm, optional)</span></label><input id="cb" inputmode="numeric" placeholder="14/03" maxlength="5" value="'+esc(C.bday||'')+'"></div>'+
+    '<label class="row" style="font-weight:500;align-items:flex-start"><input type="checkbox" id="con" style="width:auto;margin-top:3px"'+(C.on!==false?' checked':'')+'> Happy for a shout-out on the board</label>'+
+    '<button class="btn ghost" id="csave">Save</button></section>';
+  // welcome pack
+  var wl=I.welcome||[],wfirst=data.newStarter||welcomeOpen;
+  if(wl.length)h=(wfirst?'':h)+'<section class="card"><span class="eyebrow">Welcome pack</span><div style="margin-top:6px">'+wl.map(function(x,i){return '<details class="wp"'+(welcomeOpen||i===0?' open':'')+'><summary style="cursor:pointer;font-weight:600">'+esc(x.title)+'</summary><p>'+esc(x.text)+'</p></details>'}).join('')+'</div></section>'+(wfirst?h:'');
+  app.innerHTML=h;welcomeOpen=false;
+  var g=function(id){return document.getElementById(id)};
+  g('csave').onclick=function(){var b=this;b.disabled=true;call({a:'celebrate',c:code,bday:g('cb').value.trim(),on:g('con').checked?'1':'0'}).then(function(d){data=d;renderInfo();toast('Saved')}).catch(function(e){b.disabled=false;toast(e.message)})};
+  g('askq').oninput=function(){askText=this.value};
+  g('asksend').onclick=function(){var b=this;b.disabled=true;b.textContent='Sending…';
+    call({a:'ask',c:code,q:askText}).then(function(d){data=d;askText='';renderInfo();toast('Sent to the office')}).catch(function(e){b.disabled=false;b.textContent='Send to the office';toast(e.message)})};
+}
+function postHtml(u,crew){
+  var got='';
+  if(crew&&u.ask)got='<div class="got">'+(u.gotit?'<span class="gotok">✓ You\'ve confirmed you read this</span>':'<button class="btn hi" data-got="'+esc(u.row)+'">Got it</button><span class="small muted">Tap to let the office know you\'ve read it</span>')+'</div>';
+  if(u.shout)return '<article class="post"><div class="shoutbox"><h3>★ Shout-out'+(u.title?': '+esc(u.title):'')+'</h3><p style="margin:0">'+esc(u.msg)+'</p><div class="when">'+esc(when(u.posted))+'</div></div>'+got+'</article>';
+  return '<article class="post"><h3>'+(u.pinned?'<span class="pin">Pinned</span>':'')+esc(u.title||'Update')+'</h3><p>'+esc(u.msg)+'</p><div class="when">'+esc(when(u.posted))+'</div>'+got+'</article>';
+}
+function pulseHtml(){var f=pulseForm,pu=data.pulse||{};
+  function five(id,v){return '<div class="scale" id="'+id+'">'+[1,2,3,4,5].map(function(n){return '<button type="button" data-v="'+n+'" class="'+(v===n?'on':'')+'" aria-pressed="'+(v===n)+'">'+n+'</button>'}).join('')+'</div><div class="ends"><span>Not good</span><span>Great</span></div>'}
+  return '<section class="card q pulsecard"><span class="eyebrow">Quick check-in'+(pu.name?' · '+esc(pu.name):'')+'</span><h2>How are things going?</h2>'+
+    '<div class="anon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div class="small"><b>Anonymous.</b> Your answers aren\'t linked to your name. The office only sees totals and comments.</div></div>'+
+    '<div class="field"><label>1. How\'s your site going?</label>'+five('p1',f.site)+'</div>'+
+    '<div class="field"><label>2. How\'s the crew you work with?</label>'+five('p2',f.crew)+'</div>'+
+    '<div class="field"><label>3. Would you recommend Aspire to a mate? (0 to 10)</label><div class="scale11" id="p3">'+[0,1,2,3,4,5,6,7,8,9,10].map(function(n){return '<button type="button" data-v="'+n+'" class="'+(f.rec===n?'on':'')+'" aria-pressed="'+(f.rec===n)+'">'+n+'</button>'}).join('')+'</div><div class="ends"><span>No way</span><span>For sure</span></div></div>'+
+    '<div class="field"><label for="pcm">Anything we could do better? <span class="muted" style="font-weight:400">(optional)</span></label><textarea id="pcm" style="min-height:80px">'+esc(f.comment)+'</textarea></div>'+
+    '<button class="btn hi" id="psend">Send check-in</button></section>'}
+function bindPulse(){var f=pulseForm,g=function(id){return document.getElementById(id)};
+  [['p1','site'],['p2','crew'],['p3','rec']].forEach(function(x){document.querySelectorAll('#'+x[0]+' button').forEach(function(b){b.onclick=function(){f[x[1]]=+b.dataset.v;document.querySelectorAll('#'+x[0]+' button').forEach(function(y){var o=y===b;y.classList.toggle('on',o);y.setAttribute('aria-pressed',o)})}})});
+  g('pcm').oninput=function(){f.comment=this.value};
+  g('psend').onclick=function(){var b=this;if(!f.site||!f.crew||f.rec<0){toast('Answer all three questions first.');return}b.disabled=true;
+    call({a:'pulse',c:code,site:f.site,crew:f.crew,rec:f.rec,comment:f.comment}).then(function(d){data=d;pulseForm={site:0,crew:0,rec:-1,where:'',comment:''};render();toast('Thanks, sent')})
+      .catch(function(e){b.disabled=false;toast(e.message)})}}
+function renderRefer(){var f=refForm,R=data.referral||{},refs=data.myRefs||[];
+  var bonus='';
+  app.innerHTML='<section class="card q"><span class="eyebrow">Refer a mate</span><h1>Know a good operator or dogman?</h1>'+
+    '<p class="muted" style="margin:0">'+esc(R.blurb||'Send their details and the office will give them a call.')+'</p>'+bonus+
+    '<div class="field"><label for="rn">Their name</label><input id="rn" autocomplete="off" value="'+esc(f.mate)+'"></div>'+
+    '<div class="field"><label for="rp">Their mobile</label><input id="rp" type="tel" inputmode="tel" autocomplete="off" value="'+esc(f.phone)+'"></div>'+
+    '<div class="field"><label>They are a</label>'+seg('rr',['Operator','Dogman','Either'],f.role)+'</div>'+
+    '<div class="field"><label for="rs">Where they live <span class="muted" style="font-weight:400">(suburb, optional)</span></label><input id="rs" value="'+esc(f.suburb)+'"></div>'+
+    '<div class="field"><label for="rt">Anything we should know? <span class="muted" style="font-weight:400">(optional)</span></label><textarea id="rt" style="min-height:80px" placeholder="e.g. worked with him at Brookfield, good on the tools, has a CN ticket">'+esc(f.note)+'</textarea></div>'+
+    '<label class="row" style="font-weight:500;align-items:flex-start"><input type="checkbox" id="rok" style="width:auto;margin-top:3px"'+(f.ok?' checked':'')+'> My mate knows I\'m passing on their number and is happy for Aspire to call.</label>'+
+    '<button class="btn hi" id="rsend">Send to the office</button></section>'+
+    '<section class="card"><span class="eyebrow">Your referrals</span><div style="margin-top:10px">'+
+    (refs.length?refs.map(function(x){return '<div class="job"><div class="t"><b>'+esc(x.mate)+'</b></div><span class="chip '+(x.status==='Hired'?'done':x.status==='Not this time'?'':'prog')+'">'+esc(x.status)+'</span></div>'}).join(''):'<p class="muted" style="margin:0">None yet.</p>')+'</div></section>';
+  var g=function(id){return document.getElementById(id)};
+  g('rn').oninput=function(){f.mate=this.value};g('rp').oninput=function(){f.phone=this.value};g('rs').oninput=function(){f.suburb=this.value};g('rt').oninput=function(){f.note=this.value};g('rok').onchange=function(){f.ok=this.checked};
+  bindSeg('rr',function(v){f.role=v});
+  g('rsend').onclick=function(){var b=this;b.disabled=true;b.textContent='Sending…';
+    call({a:'refer',c:code,mate:f.mate,phone:f.phone,role:f.role,suburb:f.suburb,note:f.note,ok:f.ok?'1':'0'})
+      .then(function(d){data=d;refForm={mate:'',phone:'',role:'Either',suburb:'',note:'',ok:false};renderRefer();toast('Thanks! The office will be in touch with them.')})
+      .catch(function(e){b.disabled=false;b.textContent='Send to the office';toast(e.message)})};
+}
+function answer(v){
+  if(busy)return;busy=true;
+  var prev=data.answer;data.answer=v==='yes'?'Yes':'No';render();
+  call({a:'answer',c:code,v:v}).then(function(d){data=d;render();toast(v==='yes'?'Saved: yes':'Saved: no')})
+    .catch(function(e){data.answer=prev;render();toast(e.message)}).then(function(){busy=false});
+}
+
+/* ---------- office (boss) screen ---------- */
+function screenOffice(msg){
+  showNav(false);
+  $('#hello').textContent='Office';
+  var k=store('aspireBoss');
+  if(!k){
+    app.innerHTML='<section class="card q"><span class="eyebrow">Office only</span><h1>Boss code</h1><form id="bf" class="q"><input id="bk" type="password" autocomplete="current-password" aria-label="Boss code">'+
+      (msg?'<div class="err">'+esc(msg)+'</div>':'')+'<button class="btn hi">Open</button></form>'+(DEMO?'<p class="small muted" style="margin:0">Preview code: BOSS</p>':'')+'</section><p class="small" style="text-align:center;margin:0"><a href="#" style="color:inherit">Back to crew screen</a></p>';
+    $('#bf').onsubmit=function(e){e.preventDefault();store('aspireBoss',$('#bk').value);bossCall({a:'admin'})};
+    return;
+  }
+  bossCall({a:'admin'});
+}
+function bossCall(p){
+  p.k=store('aspireBoss');
+  app.innerHTML=boss?app.innerHTML:'<p class="muted">Loading…</p>';
+  return call(p).then(function(d){boss=d;renderOffice();if(d.push&&d.push.note)toast(d.push.note)})
+    .catch(function(e){if(/boss code/i.test(e.message)){store('aspireBoss',null);boss=null;screenOffice(e.message)}else toast(e.message)});
+}
+function renderOffice(){
+  var b=boss,rd=b.round||{};
+  var head=rd.sat?('<span class="date">'+esc(nice(rd.sat))+'</span> '+(rd.open?'<span class="small muted">open</span>':'<span class="small muted">closed</span>')):'<span class="muted">No Saturday check yet</span>';
+  var list=function(t,arr){return '<details><summary>'+t+' ('+arr.length+')</summary>'+(arr.length?'<ul class="names">'+arr.map(function(n){return '<li>'+esc(n)+'</li>'}).join('')+'</ul>':'<p class="muted small">Nobody</p>')+'</details>'};
+  var St=b.stats,sv=function(v,suf){return v==null?'–':v+(suf||'')};
+  var statsHtml=St?'<section class="card q"><span class="eyebrow">App this month · '+esc(St.month)+'</span>'+
+    '<div class="tot"><div class="w"><b>'+St.opened30+'</b>of '+St.onApp+' using it</div><div class="w"><b>'+sv(St.satRate,'%')+'</b>Saturday replies</div><div class="w"><b>'+sv(St.qHours,'h')+'</b>avg reply time</div></div>'+
+    '<dl class="kv" style="margin:0"><dt>Alerts on</dt><dd>'+St.alertsOn+'</dd><dt>Saturday checks</dt><dd>'+St.satChecks+'</dd><dt>Questions</dt><dd>'+St.qAsked+' asked, '+St.qAnswered+' answered</dd><dt>Maintenance</dt><dd>'+St.jobs+' requests</dd><dt>Gear</dt><dd>'+St.gear+' requests</dd>'+
+    '<dt>Speak up</dt><dd>'+St.feedback+'</dd><dt>Pulse</dt><dd>'+St.pulse+' answers'+(St.rec!=null?', recommend '+St.rec+'/10':'')+'</dd><dt>Referrals</dt><dd>'+St.refsTotal+' so far</dd><dt>Shout-outs</dt><dd>'+St.shouts+'</dd><dt>Got it rate</dt><dd>'+sv(St.gotRate,'%')+'</dd></dl>'+
+    '<p class="small muted" style="margin:0">Saved monthly on the Crew app stats tab for your progress report.</p></section>':'';
+  var html='<section class="card q"><span class="eyebrow">Saturday totals</span><div>'+head+'</div>'+
+    '<div class="tot"><div class="y"><b>'+b.yes.length+'</b>Yes</div><div class="n"><b>'+b.no.length+'</b>No</div><div class="w"><b>'+b.none.length+'</b>No reply</div></div>'+
+    '<p class="small muted" style="margin:0">'+b.total+' crew on the app, '+b.alertsOn+' with alerts on.</p>'+
+    list('Yes',b.yes)+list('No',b.no)+list('No reply',b.none)+
+    '<div class="row">'+(rd.open?'<button class="btn" id="remind">Nudge no-replies</button><button class="btn ghost" id="close">Close check</button>':'')+'</div></section>';
+  html+='<section class="card q"><span class="eyebrow">Send a phone alert</span>'+
+    '<div class="field"><label for="pto">To</label><select id="pto"><option value="all">Everyone with alerts on</option><optgroup label="A site">'+(b.sites||[]).map(function(x){return '<option value="site:'+esc(x)+'">'+esc(x)+'</option>'}).join('')+'</optgroup><optgroup label="One person">'+(b.people||[]).map(function(n){return '<option value="name:'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</optgroup></select></div>'+
+    '<div class="field"><label for="ptt">Title</label><input id="ptt" placeholder="e.g. Wind hold at Newport"></div>'+
+    '<div class="field"><label for="ptm">Message <span class="muted" style="font-weight:400">(under 200 letters)</span></label><input id="ptm" maxlength="200" placeholder="e.g. Site closed till 10am. Wait for a call from your supervisor."></div>'+
+    '<button class="btn" id="psendnow">Send alert</button><p class="small muted" style="margin:0">Goes straight to their phones. Logged on the Push log tab. No pay, health or personal details.</p></section>';
+  html+=statsHtml;
+  html+='<section class="card q"><span class="eyebrow">Friday auto-send</span>'+
+    '<p style="margin:0">'+(b.autoFriday?'<b>On.</b> Every Friday about 1pm the check for Saturday opens and crew get an alert.':'<b>Off.</b> Nothing goes out on its own. Use the box below.')+'</p>'+
+    '<div class="row"><button class="btn '+(b.autoFriday?'ghost':'')+'" id="auto">'+(b.autoFriday?'Pause auto-send':'Turn auto-send on')+'</button></div>'+
+    '<p class="small muted" style="margin:0">Pause it over Christmas shutdown.</p></section>';
+  var fb=b.feedback||[],fbNew=fb.filter(function(f){return f.status==='New'}).length;
+  html+='<section class="card"><span class="eyebrow">Anonymous feedback'+(fbNew?' · '+fbNew+' new':'')+'</span><div style="margin-top:10px">'+
+    (fb.length?fb.map(function(f){return '<div class="job"><div class="t"><b>'+esc(f.type)+'</b>'+(f.site?' <span class="small muted">· '+esc(f.site)+'</span>':'')+'<p style="margin:4px 0 0;white-space:pre-wrap">'+esc(f.msg)+'</p><div class="small muted">'+esc(nice(f.date))+'</div></div>'+
+      (f.status==='New'?'<button class="btn ghost small" data-fb="'+esc(f.row)+'">Mark read</button>':'<span class="chip">Read</span>')+'</div>'}).join(''):'<p class="muted" style="margin:0">Nothing yet.</p>')+'</div></section>';
+  var P=b.pulse||{};
+  html+='<section class="card q"><span class="eyebrow">Pulse check-in</span>'+
+    (P.name?'<div><span class="date">'+esc(P.name)+'</span> <span class="small muted">'+(P.open?'open':'closed')+'</span></div>':'')+
+    (P.n?'<div class="tot"><div class="w"><b>'+P.n+'</b>answers</div><div class="w"><b>'+(P.site==null?'–':P.site)+'</b>site /5</div><div class="w"><b>'+(P.crew==null?'–':P.crew)+'</b>crew /5</div></div>'+
+      '<p class="small" style="margin:0">Recommend Aspire: <b>'+(P.rec==null?'–':P.rec)+'/10</b> average'+(P.nps!=null?' · score '+(P.nps>0?'+':'')+P.nps+' (promoters minus knockers)':'')+'</p>'+
+      ((P.comments||[]).length?'<details><summary>Comments ('+P.comments.length+')</summary><ul class="names">'+P.comments.map(function(c){return '<li>'+esc(c)+'</li>'}).join('')+'</ul></details>':''):'<p class="muted small" style="margin:0">No answers yet.</p>')+
+    (P.open?'<div class="row"><button class="btn ghost" id="pclose">Close check-in</button></div>':
+      '<div class="field"><label for="pn">Name it</label><input id="pn" placeholder="e.g. Dec 2026"></div><label class="row" style="font-weight:500"><input type="checkbox" id="ppush" checked style="width:auto"> Send a phone alert</label><button class="btn" id="popen">Open a check-in</button>')+
+    '<p class="small muted" style="margin:0">3 questions, anonymous. Settings says Jan, Apr, Jul, Oct. Results land on the Pulse tab.</p></section>';
+  var qs=b.questions||[],qOpen=qs.filter(function(q){return !q.reply});
+  html+='<section class="card"><span class="eyebrow">Questions from crew'+(qOpen.length?' · '+qOpen.length+' waiting':'')+'</span><div style="margin-top:8px">'+
+    (qs.length?qs.map(function(q){return '<div class="qa"><div class="small muted">'+esc(q.name)+' · '+esc(when(q.asked))+'</div><div style="white-space:pre-wrap">'+esc(q.q)+'</div>'+
+      (q.reply?'<div class="rep"><div style="white-space:pre-wrap">'+esc(q.reply)+'</div></div>':'<textarea id="rq'+esc(q.row)+'" style="min-height:70px;margin-top:8px" placeholder="Reply (only they see it)"></textarea><button class="btn small" style="margin-top:8px" data-reply="'+esc(q.row)+'">Send reply</button>')+'</div>'}).join(''):'<p class="muted" style="margin:0">None yet.</p>')+'</div></section>';
+  var pz=b.praise||[];
+  if(pz.length)html+='<section class="card"><span class="eyebrow">Builder praise for our crew</span><div style="margin-top:8px">'+pz.map(function(x,i){return '<div class="job"><div class="t"><b>'+esc(x.worker)+'</b><div class="small muted">'+esc(x.site)+' · '+esc(x.from)+'</div></div><button class="btn ghost small" data-praise="'+i+'">Shout-out</button></div>'}).join('')+'</div><p class="small muted" style="margin:10px 0 0">From the Crew feedback tab. Crew see these in My wins (no comments shown).</p></section>';
+  var rf=b.refs||[];
+  html+='<section class="card"><span class="eyebrow">Referrals from crew</span><div style="margin-top:10px">'+
+    (rf.length?rf.map(function(x){return '<div class="job"><div class="t"><b>'+esc(x.mate)+'</b><div class="small muted">from '+esc(x.by)+'</div></div><span class="chip">'+esc(x.status)+'</span></div>'}).join(''):'<p class="muted" style="margin:0">None yet.</p>')+
+    '</div><p class="small muted" style="margin:10px 0 0">On the Candidates tab with their number. Source says who referred them.</p></section>';
+  var jb=b.jobs||[];
+  html+='<section class="card"><span class="eyebrow">Maintenance from crew</span><div style="margin-top:10px">'+
+    (jb.length?jb.map(function(j){return '<div class="job"><div class="t"><b>'+esc(j.job)+'</b><div class="small muted">'+esc(j.site)+(j.area?' · '+esc(j.area):'')+' · '+esc(j.who)+' · '+esc(j.pri)+' · '+esc(nice(j.added))+'</div></div>'+chip(j.status)+'</div>'}).join(''):'<p class="muted" style="margin:0">Nothing logged yet.</p>')+
+    '</div><p class="small muted" style="margin:10px 0 0">These are on the Connor jobs tab. Update status there or on the Crewing website.</p></section>';
+  html+='<section class="card q"><span class="eyebrow">New Saturday check</span>'+
+    '<div class="field"><label for="ns">Saturday</label><input id="ns" type="date" value="'+esc(b.suggestSat||'')+'"></div>'+
+    '<div class="field"><label for="nq">Question</label><input id="nq" value="Can you work this Saturday?"></div>'+
+    '<label class="row" style="font-weight:500"><input type="checkbox" id="np" checked style="width:auto"> Send a phone alert to crew</label>'+
+    '<button class="btn hi" id="open">Open Saturday check</button>'+
+    '<p class="small muted" style="margin:0">Opening a new check starts fresh answers for that Saturday.</p></section>';
+  html+='<section class="card q"><span class="eyebrow">Post an update</span>'+
+    '<div class="field"><label>Type</label>'+seg('utype',['Update','Shout-out'],'Update')+'</div>'+
+    '<div class="field"><label for="ut">Title</label><input id="ut" placeholder="e.g. Christmas shutdown"></div>'+
+    '<div class="field"><label for="um">Message</label><textarea id="um" placeholder="Crew can read this. They can\'t reply on the board."></textarea></div>'+
+    '<label class="row" style="font-weight:500"><input type="checkbox" id="upin" style="width:auto"> Pin to top</label>'+
+    '<label class="row" style="font-weight:500"><input type="checkbox" id="upush" style="width:auto"> Send a phone alert too</label>'+
+    '<label class="row" style="font-weight:500"><input type="checkbox" id="uask" style="width:auto"> Ask crew to tap "Got it"</label>'+
+    '<button class="btn" id="post">Post to crew</button>'+
+    '<p class="small muted" style="margin:0">No pay, health or personal details on the board. Everyone on the app can read it.</p></section>';
+  html+='<section class="card"><span class="eyebrow">On the board now</span><div class="upd" style="margin-top:10px">'+
+    ((b.updates||[]).filter(function(u){return u.shown}).map(function(u){var cf=u.confirmed||[],ppl=b.people||[],notYet=ppl.filter(function(n){return cf.indexOf(n)<0});
+      var conf=u.ask?'<details style="margin-top:8px"><summary>'+cf.length+' of '+ppl.length+' confirmed</summary><p class="small muted" style="margin:6px 0 0">Not yet: '+(notYet.length?notYet.map(esc).join(', '):'nobody')+'</p></details>':'';
+      return postHtml(u).replace(/<\/article>$/,conf+'<div style="margin-top:8px"><button class="btn ghost small" data-hide="'+esc(u.row)+'">Take down</button></div></article>')}).join('')||'<p class="muted">Nothing posted.</p>')+'</div></section>';
+  html+='<div class="row" style="justify-content:space-between"><a href="#" class="btn ghost small" style="text-decoration:none">Crew screen</a><button class="btn ghost small" id="bout">Lock office</button></div>';
+  app.innerHTML=html;
+  var g=function(id){return document.getElementById(id)};
+  if(g('remind'))g('remind').onclick=function(){bossCall({a:'remind'})};
+  if(g('close'))g('close').onclick=function(){bossCall({a:'close'})};
+  g('open').onclick=function(){bossCall({a:'open',sat:g('ns').value,q:g('nq').value,push:g('np').checked?'1':'0'}).then(function(){toast('Saturday check open')})};
+  var utype='Update';bindSeg('utype',function(v){utype=v});
+  g('post').onclick=function(){bossCall({a:'post',type:utype,title:g('ut').value,msg:g('um').value,pin:g('upin').checked?'1':'0',push:g('upush').checked?'1':'0',ask:g('uask').checked?'1':'0'})};
+  app.querySelectorAll('[data-reply]').forEach(function(x){x.onclick=function(){bossCall({a:'reply',row:x.dataset.reply,text:(g('rq'+x.dataset.reply)||{}).value||''}).then(function(){toast('Reply sent')})}});
+  app.querySelectorAll('[data-praise]').forEach(function(x){x.onclick=function(){var p=pz[+x.dataset.praise];
+    document.querySelector('#utype [data-v="Shout-out"]').click();g('ut').value=p.worker.replace(/\s*\(.*?\)/g,'')+' at '+p.site.replace(/\s*\(.*?\)\s*/g,' ').trim();
+    g('um').value='Great feedback from the '+(p.from.split('(')[0].trim().toLowerCase()||'builder')+' on '+p.worker.split(' ')[0]+'. Good work mate.';g('upush').checked=true;g('ut').scrollIntoView({block:'center'});g('um').focus()}});
+  g('psendnow').onclick=function(){var b=this;if(b.dataset.sure!=='1'){if(!g('ptm').value.trim()){toast('Write the alert message first.');return}b.dataset.sure='1';b.textContent='Tap again to send to '+g('pto').selectedOptions[0].text;return}
+    bossCall({a:'push',to:g('pto').value,title:g('ptt').value,msg:g('ptm').value})};
+  if(g('pclose'))g('pclose').onclick=function(){bossCall({a:'pulseclose'})};
+  if(g('popen'))g('popen').onclick=function(){bossCall({a:'pulseopen',name:g('pn').value,push:g('ppush').checked?'1':'0'})};
+  g('auto').onclick=function(){bossCall({a:'auto',on:b.autoFriday?'0':'1'})};
+  app.querySelectorAll('[data-fb]').forEach(function(x){x.onclick=function(){bossCall({a:'fbread',row:x.dataset.fb})}});
+  app.querySelectorAll('[data-hide]').forEach(function(x){x.onclick=function(){bossCall({a:'hide',row:x.dataset.hide})}});
+  g('bout').onclick=function(){store('aspireBoss',null);boss=null;screenOffice()};
+}
+
+/* ---------- start ---------- */
+function route(){
+  if(location.hash==='#office'){screenOffice();return}
+  boss=null;
+  var q=new URLSearchParams(location.search).get('c');
+  var c=(q||store('aspireCode')||'').toUpperCase();
+  if(c)signIn(c);else screenCode();
+}
+if(DEMO)$('#demoBar').hidden=false;
+window.addEventListener('hashchange',route);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&code&&data&&location.hash!=='#office')call({a:'me',c:code}).then(function(d){data=d;render()}).catch(function(){})});
+loadPush();
+route();
+})();
+</script>
+<!--APP-END-->
+</body>
+</html>
