@@ -259,30 +259,48 @@ function call(p){
 }
 
 /* ---------- push (OneSignal) ---------- */
-var pushReady=false;
+var pushReady=false,pushErr='';
 function loadPush(){
   if(DEMO||!CFG.ONESIGNAL_APP_ID||!('serviceWorker' in navigator))return;
   var base=location.pathname.replace(/[^\/]*$/,'');
   window.OneSignalDeferred=window.OneSignalDeferred||[];
-  var s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;document.head.appendChild(s);
+  var s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;
+  s.onerror=function(){pushErr='Could not load the alerts service. Check your internet or turn off any ad blocker.'};
+  document.head.appendChild(s);
   OneSignalDeferred.push(function(OneSignal){
     return OneSignal.init({appId:CFG.ONESIGNAL_APP_ID,serviceWorkerPath:base.slice(1)+'OneSignalSDKWorker.js',serviceWorkerParam:{scope:base},allowLocalhostAsSecureOrigin:true})
-      .then(function(){pushReady=true;var c=store('aspireCode');if(c)OneSignal.login(c)});
+      .then(function(){window._OS=OneSignal;pushReady=true;var c=store('aspireCode');if(c)OneSignal.login(c)})
+      .catch(function(e){pushErr='Alerts service error: '+((e&&e.message)||e)});
+  });
+}
+/* Waits for OneSignal to be ready (max 15 s) so the button never just sits grey. */
+function withPush(fn){
+  return new Promise(function(res,rej){
+    var t0=Date.now();
+    (function wait(){
+      if(pushErr)return rej(new Error(pushErr));
+      if(pushReady&&window._OS)return res(fn(window._OS));
+      if(Date.now()-t0>15000)return rej(new Error('Alerts service didn\'t start. Check OneSignal Site URL is https://olivermacmahon.github.io'));
+      setTimeout(wait,300);
+    })();
   });
 }
 function turnOnAlerts(btn){
   if(DEMO){call({a:'alerts',c:code,on:'1'}).then(function(d){data=d;render();toast('Preview: alerts would turn on here')});return}
   if(isIOS&&!standalone){showIosHelp=true;render();return}
-  if(!window.OneSignalDeferred){toast('Alerts are not set up yet');return}
-  btn.disabled=true;
-  OneSignalDeferred.push(function(OneSignal){
-    return OneSignal.Notifications.requestPermission().then(function(){
-      return OneSignal.login(code).then(function(){
-        var ok=OneSignal.Notifications.permission;
-        return call({a:'alerts',c:code,on:ok?'1':'0'}).then(function(d){data=d;render();toast(ok?'Alerts on':'Alerts are blocked. Turn them on in phone settings.')});
+  if(!window.OneSignalDeferred||!('Notification' in window)){toast('This browser can\'t do alerts. Open the link in Chrome.');return}
+  btn.disabled=true;btn.textContent='Turning on…';
+  function fail(e){btn.disabled=false;btn.textContent='Turn on alerts';toast((e&&e.message)||'Could not turn on alerts')}
+  // Ask the phone first, straight from the tap, so the Allow box always shows.
+  Promise.resolve(Notification.permission==='default'?Notification.requestPermission():Notification.permission).then(function(perm){
+    if(perm!=='granted'){btn.disabled=false;btn.textContent='Turn on alerts';
+      toast(perm==='denied'?'Alerts are blocked for this site. Chrome ⋮ > Settings > Site settings > Notifications, then allow it.':'Tap Allow when your phone asks.');return}
+    return withPush(function(OneSignal){
+      return Promise.resolve(OneSignal.User.PushSubscription.optIn()).then(function(){return OneSignal.login(code)}).then(function(){
+        return call({a:'alerts',c:code,on:'1'}).then(function(d){data=d;render();toast('Alerts on')});
       });
-    }).catch(function(e){btn.disabled=false;toast(e.message||'Could not turn on alerts')});
-  });
+    });
+  }).catch(fail);
 }
 
 /* ---------- screens ---------- */
