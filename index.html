@@ -489,6 +489,8 @@ function renderInfo(){var I=data.info||{},st=data.site,qs=data.questions||[],win
   if(wl.length)h=(wfirst?'':h)+'<section class="card"><span class="eyebrow">Welcome pack</span><div style="margin-top:6px">'+wl.map(function(x,i){return '<details class="wp"'+(welcomeOpen||i===0?' open':'')+'><summary style="cursor:pointer;font-weight:600">'+esc(x.title)+'</summary><p>'+esc(x.text)+'</p></details>'}).join('')+'</div></section>'+(wfirst?h:'');
   app.innerHTML=h;welcomeOpen=false;
   var g=function(id){return document.getElementById(id)};
+  // Birthday: type 1911 and it shows 19/11. Digits only, dd/mm.
+  g('cb').oninput=function(){var d=this.value.replace(/\D/g,'').slice(0,4);this.value=d.length>2?d.slice(0,2)+'/'+d.slice(2):d};
   g('csave').onclick=function(){var b=this;b.disabled=true;call({a:'celebrate',c:code,bday:g('cb').value.trim(),on:g('con').checked?'1':'0'}).then(function(d){data=d;renderInfo();toast('Saved')}).catch(function(e){b.disabled=false;toast(e.message)})};
   g('askq').oninput=function(){askText=this.value};
   g('asksend').onclick=function(){var b=this;b.disabled=true;b.textContent='Sending…';
