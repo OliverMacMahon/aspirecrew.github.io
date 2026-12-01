@@ -379,7 +379,12 @@ function render(){
   var foot='<div class="row" style="justify-content:space-between"><button class="btn ghost small" id="refresh">Refresh</button>'+
     '<button class="btn ghost small" id="signout">Not '+esc(data.name)+'?</button></div>';
   // v22: community first. Shout-outs and updates on top, then the Saturday check, then alerts.
-  app.innerHTML=top+board+sat+al+foot;
+  // v23: opened from the managers website (?m=1): alerts first, worded for managers.
+  if(store('aspireMgr')==='1'){
+    if(al)al=al.replace('Get a buzz for shout-outs, Saturday checks and wind or storm warnings','Manager alerts from the Crewing website');
+    else al='<section class="card"><span class="eyebrow">Manager alerts</span><p class="gotok" style="margin:8px 0 0">Alerts are on for this phone. You can close this and go back to the Crewing website.</p></section>';
+    app.innerHTML=al+top+board+sat+foot;
+  }else app.innerHTML=top+board+sat+al+foot;
   var sb=$('#toSafety');if(sb)sb.onclick=function(){tab='safety';render();window.scrollTo(0,0)};
   app.querySelectorAll('.big').forEach(function(b){b.onclick=function(){answer(b.dataset.v)}});
   var ab=$('#alertsBtn');if(ab)ab.onclick=function(){turnOnAlerts(ab)};
@@ -387,7 +392,7 @@ function render(){
   app.querySelectorAll('[data-got]').forEach(function(b){b.onclick=function(){b.disabled=true;call({a:'gotit',c:code,row:b.dataset.got}).then(function(d){data=d;render();toast('Thanks')}).catch(function(e){b.disabled=false;toast(e.message)})}});
   if(pc&&!pu.done)bindPulse();
   var ow=$('#openWelcome');if(ow)ow.onclick=function(){tab='info';welcomeOpen=true;render();window.scrollTo(0,0)};
-  $('#signout').onclick=function(){store('aspireCode',null);code='';data=null;screenCode()};
+  $('#signout').onclick=function(){store('aspireCode',null);store('aspireMgr',null);code='';data=null;screenCode()};
 }
 function chip(st){st=st||'To do';var c=/done/i.test(st)?'done':/progress/i.test(st)?'prog':'todo';return '<span class="chip '+c+'">'+esc(st)+'</span>'}
 function siteOpts(sel,blank){return '<option value="">'+blank+'</option>'+(data.sites||[]).map(function(s){return '<option'+(s===sel?' selected':'')+'>'+esc(s)+'</option>'}).join('')}
@@ -720,7 +725,8 @@ function renderOffice(){
 function route(){
   if(location.hash==='#office'){screenOffice();return}
   boss=null;
-  var q=new URLSearchParams(location.search).get('c');
+  var sp=new URLSearchParams(location.search),q=sp.get('c');
+  if(sp.get('m')==='1')store('aspireMgr','1');
   var c=(q||store('aspireCode')||'').toUpperCase();
   if(c)signIn(c);else screenCode();
 }
