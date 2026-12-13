@@ -182,7 +182,7 @@ var demo={
   jobs:[{row:9,added:isoAgo(2).slice(0,10),who:'Dylan Travers',name:'Dylan Travers',site:'Redbank (Paladin)',area:'Cab',job:'Cab aircon blowing warm',pri:'This week',status:'In progress'}],
   feedback:[{row:2,date:isoAgo(1).slice(0,10),type:'Idea',site:'',msg:'Could we get the Saturday roster out by Thursday arvo so we can plan the weekend?',status:'New'}],
   others:{yes:['Dylan Travers','Rory Bell','Mo','Api','Tim Thompson','Luke Davis','Brandon Rhae (aka Rabbit)'],no:['Paul','Terry Mullens','Gary Hand'],
-    none:['Shane Weiver','Josh Thurgood','Beau Sutton','Mark Potts','Craig','Aaron','Adam Currie','Zac']},
+    none:['Shane Weiver','Adam Mullen','Beau Sutton','Mark Potts','Craig','Aaron','Adam Currie','Zac']},
   pulse:{open:true,name:'Dec 2026',done:{},rows:[{site:4,crew:5,rec:9,comment:'Good bunch. Would like more notice on site moves.'},{site:3,crew:4,rec:7,comment:''}]},
   refs:[{mate:'Kimba Tuala',by:'Dylan Travers',name:'Dylan Travers',status:'New referral'}],
   questions:[{row:2,code:'TEST12',name:'Dylan Travers',asked:isoAgo(2),q:'Can I get my HRWL renewal paid for this time?',reply:'Yes mate, send me the receipt and I\'ll sort it with Natalie.',replied:isoAgo(1.5)}],
@@ -283,7 +283,7 @@ function loadPush(){
   document.head.appendChild(s);
   OneSignalDeferred.push(function(OneSignal){
     return OneSignal.init({appId:CFG.ONESIGNAL_APP_ID,serviceWorkerPath:base.slice(1)+'OneSignalSDKWorker.js',serviceWorkerParam:{scope:base},allowLocalhostAsSecureOrigin:true})
-      .then(function(){window._OS=OneSignal;pushReady=true;var c=store('aspireCode');if(c)OneSignal.login(c)})
+      .then(function(){window._OS=OneSignal;pushReady=true;var c=store('aspireCode');if(c&&store(SIGNED)===SIGNED_V)OneSignal.login(c)})
       .catch(function(e){pushErr='Alerts service error: '+((e&&e.message)||e)});
   });
 }
@@ -327,30 +327,37 @@ nav.querySelectorAll('button').forEach(function(b){b.onclick=function(){tab=b.da
 function showNav(on){nav.hidden=!on;document.body.classList.toggle('hasnav',on);
   nav.querySelectorAll('button').forEach(function(b){var o=b.dataset.tab===tab;b.classList.toggle('on',o);if(o)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 
+/* v3 (14 Dec 2026): crew type their code once on each phone. A link with ?c=CODE no longer signs
+   anyone in by itself; it just opens this screen. Manager links from the Crewing website (&m=1) still go straight in. */
+var SIGNED='aspireSigned',SIGNED_V='3';
+function niceErr(m){m=String(m||'');return /code not found|does not look right/i.test(m)?'That code isn\'t right. Check the 6 letters and numbers in Oliver\'s text and try again.':m}
 function screenCode(msg){
   showNav(false);
   $('#hello').textContent='Tower crane crew updates';
   app.innerHTML='<section class="card q"><span class="eyebrow">Sign in</span><h1>Enter your crew code</h1>'+
-  '<p class="muted" style="margin:0">It\'s the 6 letters at the end of the link Oliver texted you.</p>'+
+  '<p class="muted" style="margin:0">It\'s the 6 letters and numbers in the text Oliver sent you. You only need to do this once on this phone.</p>'+
   '<form id="f" class="q"><input id="codeIn" class="code" maxlength="10" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Crew code">'+
-  (msg?'<div class="err">'+esc(msg)+'</div>':'')+'<button class="btn hi" type="submit">Open</button></form>'+
+  (msg?'<div class="err">'+esc(niceErr(msg))+'</div>':'')+'<button class="btn hi" type="submit">Open</button></form>'+
   (DEMO?'<p class="small muted" style="margin:0">Preview codes: <b>ABC234</b> (no answer yet) or <b>TEST12</b>. Boss screen: tap "Office" below, code <b>BOSS</b>.</p>':'')+'</section>'+bossLink();
-  $('#f').onsubmit=function(e){e.preventDefault();var c=$('#codeIn').value.trim().toUpperCase();if(c)signIn(c)};
+  $('#f').onsubmit=function(e){e.preventDefault();var c=$('#codeIn').value.replace(/\s+/g,'').toUpperCase();if(c)signIn(c,true)};
+  setTimeout(function(){var i=$('#codeIn');if(i)i.focus()},50);
 }
 function bossLink(){return '<p class="small muted" style="text-align:center;margin:0"><a href="#office" style="color:inherit">Office</a></p>'}
 
 var stale=false;
-function signIn(c){
+function signIn(c,typed){
   var k=DEMO?null:kept(c),timing=/[?&]t=1\b/.test(location.search),t0=(window.performance&&performance.now)?performance.now():0,tk=0;
   if(k){code=c;data=k;stale=true;render();tk=t0}
   else app.innerHTML='<p class="muted">Loading…</p>';
-  call({a:'me',c:c}).then(function(d){code=c;store('aspireCode',c);data=d;stale=false;render();
+  call({a:'me',c:c}).then(function(d){code=c;store('aspireCode',c);if(typed)store(SIGNED,SIGNED_V);data=d;stale=false;render();
     if(timing){var t1=performance.now();toast((k?'On screen at '+(tk/1000).toFixed(1)+' s, up to date at ':'Loaded in ')+(t1/1000).toFixed(1)+' s')}
     if(window.OneSignalDeferred&&pushReady)OneSignalDeferred.push(function(O){O.login(c)});
   }).catch(function(e){
     var bad=/code/i.test((e&&e.message)||'');
     if(k&&!bad){stale=false;render();toast('No signal. Showing what you had last.');return}
-    store('aspireCode',null);store(KEEP,null);code='';data=null;stale=false;screenCode(e.message)});
+    signOut_(e.message)});
+}
+function signOut_(msg){store('aspireCode',null);store(SIGNED,null);store(KEEP,null);code='';data=null;stale=false;screenCode(msg)
 }
 
 function render(){
@@ -411,7 +418,7 @@ function render(){
   app.querySelectorAll('[data-got]').forEach(function(b){b.onclick=function(){b.disabled=true;call({a:'gotit',c:code,row:b.dataset.got}).then(function(d){data=d;render();toast('Thanks')}).catch(function(e){b.disabled=false;toast(e.message)})}});
   if(pc&&!pu.done)bindPulse();
   var ow=$('#openWelcome');if(ow)ow.onclick=function(){tab='info';welcomeOpen=true;render();window.scrollTo(0,0)};
-  $('#signout').onclick=function(){store('aspireCode',null);store('aspireMgr',null);store(KEEP,null);code='';data=null;screenCode()};
+  $('#signout').onclick=function(){store('aspireMgr',null);signOut_()};
 }
 function chip(st){st=st||'To do';var c=/done/i.test(st)?'done':/progress/i.test(st)?'prog':'todo';return '<span class="chip '+c+'">'+esc(st)+'</span>'}
 function siteOpts(sel,blank){return '<option value="">'+blank+'</option>'+(data.sites||[]).map(function(s){return '<option'+(s===sel?' selected':'')+'>'+esc(s)+'</option>'}).join('')}
@@ -744,15 +751,22 @@ function renderOffice(){
 function route(){
   if(location.hash==='#office'){screenOffice();return}
   boss=null;
-  var sp=new URLSearchParams(location.search),q=sp.get('c');
-  if(sp.get('m')==='1')store('aspireMgr','1');
-  var c=(q||store('aspireCode')||'').toUpperCase();
-  if(c)signIn(c);else screenCode();
+  var sp=new URLSearchParams(location.search),q=(sp.get('c')||'').trim().toUpperCase(),mgr=sp.get('m')==='1';
+  if(mgr)store('aspireMgr','1');
+  // Take the code out of the address bar so it isn't saved with a home-screen icon or shared on.
+  if(q&&window.history&&history.replaceState){sp.delete('c');var qs=sp.toString();history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash)}
+  if(DEMO){var d=q||store('aspireCode');if(d)signIn(d);else screenCode();return}
+  if(q&&mgr)return signIn(q,true); // manager link from the Crewing website (already behind the Google sign-in)
+  var saved=(store('aspireCode')||'').toUpperCase();
+  if(saved&&store(SIGNED)===SIGNED_V&&(!q||q===saved))return signIn(saved);
+  // No code typed on this phone yet (or a different person's link): ask for it.
+  if(saved&&q&&q!==saved)store(KEEP,null);
+  screenCode();
 }
 if(DEMO)$('#demoBar').hidden=false;
 window.addEventListener('hashchange',route);
 // Coming back to the app freshens it, at most once a minute.
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&code&&data&&location.hash!=='#office'&&Date.now()-lastFetch>60e3){lastFetch=Date.now();call({a:'me',c:code}).then(function(d){data=d;stale=false;render()}).catch(function(){})}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&code&&data&&location.hash!=='#office'&&Date.now()-lastFetch>60e3){lastFetch=Date.now();call({a:'me',c:code}).then(function(d){data=d;stale=false;render()}).catch(function(e){if(/code/i.test((e&&e.message)||''))signOut_(e.message)})}});
 route();
 // v2 speed: the alerts service loads after the screen is up, so it doesn't slow the first open.
 (function(){var done=false;function go(){if(done)return;done=true;loadPush()}
