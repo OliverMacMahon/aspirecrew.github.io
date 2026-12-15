@@ -137,7 +137,39 @@ body.hasnav .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .win .star{flex:none;width:30px;height:30px;border-radius:50%;background:var(--hi);color:var(--onhi);display:grid;place-items:center;font-weight:800}
 details.wp{border-top:1px solid var(--line);padding:10px 0} details.wp:first-of-type{border-top:0}
 details.wp p{margin:6px 0 0}
-@media (prefers-reduced-motion: reduce){.big{transition:none}}
+/* v4 (15 Dec 2026): Needs you card, tab dots, offline note, shorter board, placeholders, pull to refresh */
+body{overscroll-behavior-y:contain}
+.needs{border:2px solid var(--hi);padding:16px 16px 6px}
+.needs .hd{display:flex;align-items:center;gap:8px}
+.needs .hd h2{font:800 20px/1.2 var(--display);flex:1}
+.needs .n{background:var(--no);color:#fff;border-radius:99px;font:700 13px/1 var(--body);padding:5px 9px}
+.need{appearance:none;background:none;border:0;border-top:1px solid var(--line);width:100%;display:flex;align-items:center;gap:12px;padding:12px 0;text-align:left;color:var(--fg);font:inherit;cursor:pointer}
+.need:first-of-type{border-top:0;margin-top:6px}
+.need i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--navy)}
+:root[data-theme="dark"] .need i{background:var(--muted)}
+.need i.hi{background:var(--hi)}
+.need b{display:block;font:600 15px/1.3 var(--body)} .need small{display:block;color:var(--muted);font-size:13px}
+.need span{flex:1;min-width:0}
+.need svg{flex:none;width:20px;height:20px;color:var(--muted)}
+.nav button{position:relative}
+.nav .dot{position:absolute;top:4px;left:calc(50% + 7px);width:10px;height:10px;border-radius:50%;background:var(--no);border:2px solid var(--card)}
+.pend{display:flex;gap:10px;align-items:flex-start;background:#FDF4D6;color:#3A2F00;border-radius:12px;padding:12px 14px;font-weight:500;font-size:14px}
+.pend svg{flex:none;width:20px;height:20px;margin-top:1px}
+.tag{display:inline-block;font:700 10px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;background:var(--no);color:#fff;border-radius:4px;padding:4px 6px;margin-right:6px;vertical-align:2px}
+.post p.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.more{appearance:none;background:none;border:0;padding:4px 0 0;color:var(--navy);font:600 13px/1.2 var(--body);cursor:pointer}
+:root[data-theme="dark"] .more{color:var(--hi)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .more{color:var(--hi)} :root:not([data-theme="light"]) .need i{background:var(--muted)}}
+.older{margin-top:6px;width:100%}
+.fold{display:flex;align-items:center;gap:12px}
+.fold div{flex:1;min-width:0}
+.sk{background:var(--line);border-radius:6px;height:14px;margin:10px 0;animation:skp 1.2s ease-in-out infinite}
+.sk.s{height:10px;width:40%;margin-top:0}
+@keyframes skp{50%{opacity:.5}}
+.ptr{position:fixed;left:50%;top:0;z-index:50;transform:translate(-50%,-60px);background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font:600 13px/1 var(--body);box-shadow:0 4px 14px rgba(0,0,0,.12);transition:transform .15s,opacity .15s;pointer-events:none;opacity:0}
+.flash{animation:fl 1.2s ease-out}
+@keyframes fl{0%{box-shadow:0 0 0 4px var(--hi)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion: reduce){.big{transition:none}.sk,.flash{animation:none}.ptr{transition:none}}
 </style>
 </head>
 <body>
@@ -156,6 +188,7 @@ details.wp p{margin:6px 0 0}
   <button data-tab="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Info</button>
 </div></nav>
 <div class="toast" id="toast" hidden></div>
+<div class="ptr" id="ptr" aria-hidden="true">Pull down to refresh</div>
 
 <script>
 (function(){
@@ -203,6 +236,7 @@ var demo={
 function nextSat(){var d=new Date();var add=(6-d.getDay()+7)%7||7;d.setDate(d.getDate()+add);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function isoAgo(days){return new Date(Date.now()-days*864e5).toISOString()}
 function demoCall(p){
+  if(store('aspireTestOffline')==='1'&&p.a!=='me')return Promise.reject(new TypeError('Failed to fetch'));
   return new Promise(function(res,rej){setTimeout(function(){
     try{
       var boss=['admin','open','close','remind','post','hide','auto','fbread','pulseopen','pulseclose','reply','push'].indexOf(p.a)>-1;
@@ -270,7 +304,36 @@ function call(p){
    opens straight away next time and quietly freshens up. Cleared on sign out or a bad code. */
 var KEEP='aspireLast',lastFetch=0;
 function keep(c,d){lastFetch=Date.now();try{var o={};for(var k in d)if(k!=='saved')o[k]=d[k];store(KEEP,JSON.stringify({c:c,t:Date.now(),d:o}))}catch(e){}}
-function kept(c){try{var o=JSON.parse(store(KEEP)||'null');if(o&&o.c===c&&o.d&&Date.now()-o.t<14*864e5)return o.d}catch(e){}return null}
+function kept(c){try{var o=JSON.parse(store(KEEP)||'null');if(o&&o.c===c&&o.d&&Date.now()-o.t<14*864e5){keptAt=o.t;return o.d}}catch(e){}return null}
+var keptAt=0;
+function ago(){var t=lastFetch||keptAt;if(!t)return '';var m=Math.round((Date.now()-t)/6e4);return m<1?'Updated just now':m<60?'Updated '+m+' min ago':m<1440?'Updated '+Math.round(m/60)+' hr'+(m<90?'':'s')+' ago':'Updated '+Math.round(m/1440)+' day'+(m<2160?'':'s')+' ago'}
+function hello(){if(!data)return;var a=stale?'updating…':ago();$('#hello').textContent='G\'day '+data.name+(a?' · '+a:'')}
+setInterval(function(){if(data&&location.hash!=='#office')hello()},30e3);
+
+/* v4: taps made with no signal (Saturday yes/no, Got it) wait on this phone and send by themselves once
+   there's signal. Own taps only, tied to the code that made them, cleared on sign out. */
+var QKEY='aspireQueue',flushing=false;
+function qGet(){try{return JSON.parse(store(QKEY)||'[]')||[]}catch(e){return []}}
+function qSet(q){store(QKEY,q.length?JSON.stringify(q):null)}
+function isNet(e){return !!e&&(e.name==='TypeError'||e.name==='SyntaxError'||/failed to fetch|network|load failed|offline/i.test(e.message||''))}
+function qAdd(it){it.t=Date.now();var q=qGet().filter(function(x){return !(x.c===it.c&&x.a===it.a&&(it.a!=='gotit'||String(x.row)===String(it.row)))});q.push(it);qSet(q)}
+function qDrop(t){qSet(qGet().filter(function(x){return x.t!==t}))}
+function mine(){return qGet().filter(function(x){return x.c===code})}
+function overlay(){if(!data)return;var rd=data.round||{};
+  mine().forEach(function(x){
+    if(x.a==='answer'&&rd.sat===x.sat&&rd.open)data.answer=x.v==='yes'?'Yes':'No';
+    if(x.a==='gotit')(data.updates||[]).forEach(function(u){if(String(u.row)===String(x.row))u.gotit=true});
+  })}
+function pendingFor(a,row){return mine().some(function(x){return x.a===a&&(a!=='gotit'||String(x.row)===String(row))})}
+function flushQ(){
+  if(flushing||!code||!data)return;var q=mine();if(!q.length)return;var x=q[0],rd=data.round||{};
+  if(x.a==='answer'&&(x.sat!==rd.sat||!rd.open)){qDrop(x.t);return flushQ()}
+  flushing=true;var p={a:x.a,c:x.c};if(x.v)p.v=x.v;if(x.row)p.row=x.row;
+  call(p).then(function(d){qDrop(x.t);flushing=false;data=d;stale=false;render();toast(x.a==='answer'?'Sent: '+x.v:'Sent: Got it');flushQ()})
+    .catch(function(e){flushing=false;if(!isNet(e)){qDrop(x.t);render();toast(e.message);flushQ()}});
+}
+window.addEventListener('online',function(){flushQ()});
+setInterval(function(){if(mine().length&&navigator.onLine!==false)flushQ()},30e3);
 
 /* ---------- push (OneSignal) ---------- */
 var pushReady=false,pushErr='';
@@ -325,7 +388,28 @@ var refForm={mate:'',phone:'',role:'Either',suburb:'',note:'',ok:false},pulseFor
 var nav=$('#nav');
 nav.querySelectorAll('button').forEach(function(b){b.onclick=function(){tab=b.dataset.tab;sayDone=false;render();window.scrollTo(0,0)}});
 function showNav(on){nav.hidden=!on;document.body.classList.toggle('hasnav',on);
-  nav.querySelectorAll('button').forEach(function(b){var o=b.dataset.tab===tab;b.classList.toggle('on',o);if(o)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+  nav.querySelectorAll('button').forEach(function(b){var o=b.dataset.tab===tab;b.classList.toggle('on',o);if(o)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  if(on)dots()}
+function dots(){var d={home:tab!=='home'&&needs().length>0,info:tab!=='info'&&unseenReplies()>0};
+  nav.querySelectorAll('button').forEach(function(b){var x=b.querySelector('.dot'),want=!!d[b.dataset.tab];
+    if(want&&!x){x=document.createElement('i');x.className='dot';x.setAttribute('aria-hidden','true');b.appendChild(x)}else if(!want&&x)x.remove();
+    var lbl=b.textContent.trim();if(want)b.setAttribute('aria-label',lbl+', something new');else b.removeAttribute('aria-label')})}
+function SEENR(){return 'aspireSeenReply_'+code}
+function maxReplied(){var m='';(data&&data.questions||[]).forEach(function(q){if(q.reply&&q.replied&&String(q.replied)>m)m=String(q.replied)});return m}
+function unseenReplies(){if(!data)return 0;var seen=store(SEENR());if(seen==null){store(SEENR(),maxReplied()||'0');return 0}
+  return (data.questions||[]).filter(function(q){return q.reply&&q.replied&&String(q.replied)>seen}).length}
+function needs(){var n=[],rd=data.round||{},pu=data.pulse||{};
+  if(rd.sat&&rd.open&&!data.answer)n.push({go:'sat',hi:1,t:'Answer the Saturday check',s:nice(rd.sat)+' · takes 2 seconds'});
+  (data.updates||[]).forEach(function(u){if(u.ask&&!u.gotit)n.push({go:'post',row:u.row,t:'Tap Got it on "'+(u.title||'Update')+'"',s:'So the office knows you\'ve read it'})});
+  if(pu.open&&!pu.done)n.push({go:'pulse',t:'Do the 1-minute check-in',s:'Anonymous'+(pu.name?' · '+pu.name:'')});
+  var r=unseenReplies();if(r)n.push({go:'info',t:r===1?'The office answered your question':'The office answered '+r+' of your questions',s:'Open Info to read it'});
+  return n}
+var CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+function needsHtml(n){if(!n.length)return '';
+  return '<section class="card needs" aria-label="Needs you"><div class="hd"><h2>Needs you</h2><span class="n">'+n.length+'</span></div>'+
+    n.map(function(x,i){return '<button class="need" data-need="'+i+'"><i class="'+(x.hi?'hi':'')+'"></i><span><b>'+esc(x.t)+'</b><small>'+esc(x.s)+'</small></span>'+CHEV+'</button>'}).join('')+'</section>'}
+function jump(sel){setTimeout(function(){var el=document.querySelector(sel);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')},30)}
+var answeredHere='',showOld=false,openPosts={},seenUpdAtOpen=null,PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 
 /* v3 (14 Dec 2026): crew type their code once on each phone. A link with ?c=CODE no longer signs
    anyone in by itself; it just opens this screen. Manager links from the Crewing website (&m=1) still go straight in. */
@@ -339,7 +423,9 @@ function screenCode(msg){
   '<form id="f" class="q"><input id="codeIn" class="code" maxlength="10" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="ABC234" aria-label="Crew code">'+
   (msg?'<div class="err">'+esc(niceErr(msg))+'</div>':'')+'<button class="btn hi" type="submit">Open</button></form>'+
   (DEMO?'<p class="small muted" style="margin:0">Preview codes: <b>ABC234</b> (no answer yet) or <b>TEST12</b>. Boss screen: tap "Office" below, code <b>BOSS</b>.</p>':'')+'</section>'+bossLink();
-  $('#f').onsubmit=function(e){e.preventDefault();var c=$('#codeIn').value.replace(/\s+/g,'').toUpperCase();if(c)signIn(c,true)};
+  var sent='';function go(){var c=$('#codeIn').value.replace(/\s+/g,'').toUpperCase();if(c&&c!==sent){sent=c;signIn(c,true)}}
+  $('#f').onsubmit=function(e){e.preventDefault();go()};
+  $('#codeIn').oninput=function(){if(this.value.replace(/\s+/g,'').length===6)go()};
   setTimeout(function(){var i=$('#codeIn');if(i)i.focus()},50);
 }
 function bossLink(){return '<p class="small muted" style="text-align:center;margin:0"><a href="#office" style="color:inherit">Office</a></p>'}
@@ -348,8 +434,8 @@ var stale=false;
 function signIn(c,typed){
   var k=DEMO?null:kept(c),timing=/[?&]t=1\b/.test(location.search),t0=(window.performance&&performance.now)?performance.now():0,tk=0;
   if(k){code=c;data=k;stale=true;render();tk=t0}
-  else app.innerHTML='<p class="muted">Loading…</p>';
-  call({a:'me',c:c}).then(function(d){code=c;store('aspireCode',c);if(typed)store(SIGNED,SIGNED_V);data=d;stale=false;render();
+  else{showNav(false);app.innerHTML=skel()}
+  call({a:'me',c:c}).then(function(d){lastFetch=Date.now();code=c;store('aspireCode',c);if(typed)store(SIGNED,SIGNED_V);data=d;stale=false;render();flushQ();
     if(timing){var t1=performance.now();toast((k?'On screen at '+(tk/1000).toFixed(1)+' s, up to date at ':'Loaded in ')+(t1/1000).toFixed(1)+' s')}
     if(window.OneSignalDeferred&&pushReady)OneSignalDeferred.push(function(O){O.login(c)});
   }).catch(function(e){
@@ -357,13 +443,15 @@ function signIn(c,typed){
     if(k&&!bad){stale=false;render();toast('No signal. Showing what you had last.');return}
     signOut_(e.message)});
 }
-function signOut_(msg){store('aspireCode',null);store(SIGNED,null);store(KEEP,null);code='';data=null;stale=false;screenCode(msg)
+function skel(){var c='<section class="card" aria-hidden="true"><div class="sk s"></div><div class="sk"></div><div class="sk" style="width:70%"></div></section>';return '<p class="small muted" style="margin:0;text-align:center" role="status">Opening…</p>'+c+c+c}
+function signOut_(msg){store('aspireCode',null);store(SIGNED,null);store(KEEP,null);qSet([]);store(SEENR(),null);store('aspireSeenUpd',null);keptAt=0;lastFetch=0;code='';data=null;stale=false;screenCode(msg)
 }
 
 function render(){
   if(!data)return;
+  overlay();
   showNav(true);
-  $('#hello').textContent='G\'day '+data.name+(stale?' · updating…':'');
+  hello();
   if(tab==='fix')return renderFix();
   if(tab==='say')return renderSay();
   if(tab==='refer')return renderRefer();
@@ -372,11 +460,12 @@ function render(){
   var rd=data.round||{},a=data.answer;
   var sat='';
   if(rd.sat&&rd.open){
-    sat='<section class="card q" aria-live="polite"><span class="eyebrow">Saturday check</span>'+
+    sat='<section class="card q" id="satCard" aria-live="polite"><span class="eyebrow">Saturday check</span>'+
       '<div><span class="date">'+esc(nice(rd.sat))+'</span></div><h1>'+esc(rd.question)+'</h1>'+
       '<div class="btns"><button class="big yes'+(a==='Yes'?' on':'')+'" data-v="yes" aria-pressed="'+(a==='Yes')+'">Yes</button>'+
       '<button class="big no'+(a==='No'?' on':'')+'" data-v="no" aria-pressed="'+(a==='No')+'">No</button></div>'+
-      (a?'<div class="status '+(a==='Yes'?'yes':'no')+'">You said '+(a==='Yes'?'yes, you can work':'no, not this one')+'. Tap the other button to change it.</div>'
+      (a&&pendingFor('answer')?'<div class="pend">'+PEN+'<span>You said '+(a==='Yes'?'YES':'NO')+'. Saved on your phone, it will send by itself when you\'ve got signal.</span></div>':
+       a?'<div class="status '+(a==='Yes'?'yes':'no')+'">You said '+(a==='Yes'?'yes, you can work':'no, not this one')+'. Tap the other button to change it.</div>'
         :'<div class="status wait">Not answered yet. Only you and the office see your answer.</div>')+'</section>';
   }else{
     sat='<section class="card"><span class="eyebrow">Saturday check</span><h2 style="margin-top:8px">Nothing to answer right now</h2>'+
@@ -394,12 +483,19 @@ function render(){
     al+='</section>';
   }
   var ups=data.updates||[];
+  var maxP='';ups.forEach(function(u){if(String(u.posted||'')>maxP)maxP=String(u.posted||'')});
+  if(seenUpdAtOpen===null){seenUpdAtOpen=store('aspireSeenUpd');if(seenUpdAtOpen==null)seenUpdAtOpen=maxP||'0'}
+  if(maxP)store('aspireSeenUpd',maxP);
+  // Pinned posts always show, on top; then the newest others, 3 in all (at least 2 others).
+  var FIRST=3,pins=ups.filter(function(u){return u.pinned}),rest=ups.filter(function(u){return !u.pinned});
+  var shown=pins.concat(showOld?rest:rest.slice(0,Math.max(2,FIRST-pins.length))),hiddenN=ups.length-shown.length;
   var board='<section class="card"><span class="eyebrow">Shout-outs and updates</span><div class="upd" style="margin-top:10px">'+
-    (ups.length?ups.map(function(u){return postHtml(u,true)}).join(''):'<p class="muted" style="margin:0">No updates yet.</p>')+'</div></section>';
+    (ups.length?shown.map(function(u){return postHtml(u,true)}).join(''):'<p class="muted" style="margin:0">No updates yet.</p>')+'</div>'+
+    (hiddenN>0||showOld&&rest.length>Math.max(2,FIRST-pins.length)?'<button class="btn ghost small older" id="older">'+(showOld?'Show fewer':'See older updates ('+hiddenN+')')+'</button>':'')+'</section>';
   var pu=data.pulse||{},pc='';
-  if(pu.open&&!pu.done)pc=pulseHtml();
+  if(pu.open&&!pu.done)pc=(pulseOpenUI||pulseForm.site||pulseForm.crew||pulseForm.rec>=0)?pulseHtml():
+    '<section class="card" id="pulseCard"><div class="fold"><div><span class="eyebrow">Quick check-in'+(pu.name?' · '+esc(pu.name):'')+'</span><b style="display:block;margin-top:6px">How are things going? 1 minute, anonymous</b></div><button class="btn hi small" id="pstart">Start</button></div></section>';
   else if(pu.open&&pu.done)pc='<section class="card"><span class="eyebrow">Check-in'+(pu.name?' · '+esc(pu.name):'')+'</span><p style="margin:8px 0 0" class="gotok">Done. Thanks for being straight with us.</p></section>';
-  sat=sat+pc;
   var top=safetyBanner();
   if(data.newStarter)top='<section class="card q" style="border:2px solid var(--hi)"><span class="eyebrow">New here?</span><h2>Welcome to Aspire</h2><p class="muted" style="margin:0">Your first day, what to bring and who to call are all in one place.</p><button class="btn hi" id="openWelcome">Open your welcome pack</button></section>'+top;
   var foot='<div class="row" style="justify-content:space-between"><button class="btn ghost small" id="refresh">Refresh</button>'+
@@ -409,14 +505,29 @@ function render(){
   if(store('aspireMgr')==='1'){
     if(al)al=al.replace('Get a buzz for shout-outs, Saturday checks and wind or storm warnings','Manager alerts from the Crewing website');
     else al='<section class="card"><span class="eyebrow">Manager alerts</span><p class="gotok" style="margin:8px 0 0">Alerts are on for this phone. You can close this and go back to the Crewing website.</p></section>';
-    app.innerHTML=al+top+board+sat+foot;
-  }else app.innerHTML=top+board+sat+al+foot;
+    app.innerHTML=al+top+board+sat+pc+foot;
+  }else{
+    var nd=needsHtml(needs());
+    // v4: Needs you first. While the Saturday check is open and not answered it sits above the updates.
+    if(rd.sat&&rd.open&&(!a||answeredHere===rd.sat))app.innerHTML=top+nd+sat+board+pc+al+foot;
+    else app.innerHTML=top+nd+board+sat+pc+al+foot;
+    var nl=needs();app.querySelectorAll('[data-need]').forEach(function(b){b.onclick=function(){var x=nl[+b.dataset.need];if(!x)return;
+      if(x.go==='sat')jump('#satCard');
+      else if(x.go==='pulse'){pulseOpenUI=true;render();jump('#pulseCard')}
+      else if(x.go==='info'){tab='info';render();window.scrollTo(0,0)}
+      else if(x.go==='post'){if(!document.querySelector('[data-post="'+x.row+'"]')){showOld=true;render()}jump('[data-post="'+x.row+'"]')}}});
+  }
+  var ob=$('#older');if(ob)ob.onclick=function(){showOld=!showOld;render()};
+  var ps=$('#pstart');if(ps)ps.onclick=function(){pulseOpenUI=true;render();jump('#pulseCard')};
+  app.querySelectorAll('[data-more]').forEach(function(b){b.onclick=function(){openPosts[b.dataset.more]=1;render()}});
   var sb=$('#toSafety');if(sb)sb.onclick=function(){tab='safety';render();window.scrollTo(0,0)};
   app.querySelectorAll('.big').forEach(function(b){b.onclick=function(){answer(b.dataset.v)}});
   var ab=$('#alertsBtn');if(ab)ab.onclick=function(){turnOnAlerts(ab)};
   $('#refresh').onclick=function(){signIn(code)};
-  app.querySelectorAll('[data-got]').forEach(function(b){b.onclick=function(){b.disabled=true;call({a:'gotit',c:code,row:b.dataset.got}).then(function(d){data=d;render();toast('Thanks')}).catch(function(e){b.disabled=false;toast(e.message)})}});
-  if(pc&&!pu.done)bindPulse();
+  app.querySelectorAll('[data-got]').forEach(function(b){b.onclick=function(){b.disabled=true;var row=b.dataset.got;
+    call({a:'gotit',c:code,row:row}).then(function(d){data=d;render();toast('Thanks')}).catch(function(e){
+      if(isNet(e)){qAdd({c:code,a:'gotit',row:row});render();toast('Saved on your phone. It will send when you\'ve got signal.')}else{b.disabled=false;toast(e.message)}})}});
+  if($('#psend'))bindPulse();
   var ow=$('#openWelcome');if(ow)ow.onclick=function(){tab='info';welcomeOpen=true;render();window.scrollTo(0,0)};
   $('#signout').onclick=function(){store('aspireMgr',null);signOut_()};
 }
@@ -551,6 +662,7 @@ function renderSafety(){var S=data.safety||{},lim=S.limit||50,km=S.km||30;safeLo
   app.innerHTML=h;$('#safeRefresh').onclick=function(){safeLoad(true);render()};
 }
 function renderInfo(){var I=data.info||{},st=data.site,qs=data.questions||[],wins=data.wins||[];
+  var mr=maxReplied();if(mr)store(SEENR(),mr);dots();
   var h='';
   // who to call
   var calls=(I.calls||[]).slice();
@@ -587,14 +699,16 @@ function renderInfo(){var I=data.info||{},st=data.site,qs=data.questions||[],win
     call({a:'ask',c:code,q:askText}).then(function(d){data=d;askText='';renderInfo();toast('Sent to the office')}).catch(function(e){b.disabled=false;b.textContent='Send to the office';toast(e.message)})};
 }
 function postHtml(u,crew){
-  var got='';
-  if(crew&&u.ask)got='<div class="got">'+(u.gotit?'<span class="gotok">✓ You\'ve confirmed you read this</span>':'<button class="btn hi" data-got="'+esc(u.row)+'">Got it</button><span class="small muted">Tap to let the office know you\'ve read it</span>')+'</div>';
-  if(u.shout)return '<article class="post"><div class="shoutbox"><h3>★ Shout-out'+(u.title?': '+esc(u.title):'')+'</h3><p style="margin:0">'+esc(u.msg)+'</p><div class="when">'+esc(when(u.posted))+'</div></div>'+got+'</article>';
-  return '<article class="post"><h3>'+(u.pinned?'<span class="pin">Pinned</span>':'')+esc(u.title||'Update')+'</h3><p>'+esc(u.msg)+'</p><div class="when">'+esc(when(u.posted))+'</div>'+got+'</article>';
+  var got='',isNew=crew&&seenUpdAtOpen&&String(u.posted||'')>seenUpdAtOpen,tag=isNew?'<span class="tag">New</span>':'';
+  var long=crew&&!openPosts[u.row]&&(String(u.msg||'').length>220||String(u.msg||'').split('\n').length>4);
+  var pcls=long?' class="clamp"':'',more=long?'<button class="more" data-more="'+esc(u.row)+'">More</button>':'';
+  if(crew&&u.ask)got='<div class="got">'+(u.gotit&&pendingFor('gotit',u.row)?'<span class="pend" style="padding:8px 12px">'+PEN+'Got it saved on your phone. It will send when you\'ve got signal.</span>':u.gotit?'<span class="gotok">✓ You\'ve confirmed you read this</span>':'<button class="btn hi" data-got="'+esc(u.row)+'">Got it</button><span class="small muted">Tap to let the office know you\'ve read it</span>')+'</div>';
+  if(u.shout)return '<article class="post" data-post="'+esc(u.row)+'"><div class="shoutbox"><h3>'+tag+'★ Shout-out'+(u.title?': '+esc(u.title):'')+'</h3><p style="margin:0"'+(long?' class="clamp"':'')+'>'+esc(u.msg)+'</p>'+(long?'<button class="more" style="color:inherit" data-more="'+esc(u.row)+'">More</button>':'')+'<div class="when">'+esc(when(u.posted))+'</div></div>'+got+'</article>';
+  return '<article class="post" data-post="'+esc(u.row)+'"><h3>'+tag+(u.pinned?'<span class="pin">Pinned</span>':'')+esc(u.title||'Update')+'</h3><p'+pcls+'>'+esc(u.msg)+'</p>'+more+'<div class="when">'+esc(when(u.posted))+'</div>'+got+'</article>';
 }
 function pulseHtml(){var f=pulseForm,pu=data.pulse||{};
   function five(id,v){return '<div class="scale" id="'+id+'">'+[1,2,3,4,5].map(function(n){return '<button type="button" data-v="'+n+'" class="'+(v===n?'on':'')+'" aria-pressed="'+(v===n)+'">'+n+'</button>'}).join('')+'</div><div class="ends"><span>Not good</span><span>Great</span></div>'}
-  return '<section class="card q pulsecard"><span class="eyebrow">Quick check-in'+(pu.name?' · '+esc(pu.name):'')+'</span><h2>How are things going?</h2>'+
+  return '<section class="card q pulsecard" id="pulseCard"><span class="eyebrow">Quick check-in'+(pu.name?' · '+esc(pu.name):'')+'</span><h2>How are things going?</h2>'+
     '<div class="anon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div class="small"><b>Anonymous.</b> Your answers aren\'t linked to your name. The office only sees totals and comments.</div></div>'+
     '<div class="field"><label>1. How\'s your site going?</label>'+five('p1',f.site)+'</div>'+
     '<div class="field"><label>2. How\'s the crew you work with?</label>'+five('p2',f.crew)+'</div>'+
@@ -630,9 +744,13 @@ function renderRefer(){var f=refForm,R=data.referral||{},refs=data.myRefs||[];
 }
 function answer(v){
   if(busy)return;busy=true;
-  var prev=data.answer;data.answer=v==='yes'?'Yes':'No';render();
+  var prev=data.answer,sat=(data.round||{}).sat;answeredHere=sat; // keep the card where it is after a tapdata.answer=v==='yes'?'Yes':'No';
+  try{if(navigator.vibrate)navigator.vibrate(15)}catch(e){}
+  // a newer tap replaces any waiting one
+  qSet(qGet().filter(function(x){return !(x.c===code&&x.a==='answer')}));render();
   call({a:'answer',c:code,v:v}).then(function(d){data=d;render();toast(v==='yes'?'Saved: yes':'Saved: no')})
-    .catch(function(e){data.answer=prev;render();toast(e.message)}).then(function(){busy=false});
+    .catch(function(e){if(isNet(e)){qAdd({c:code,a:'answer',v:v,sat:sat});render();toast('Saved on your phone. It will send when you\'ve got signal.')}
+      else{data.answer=prev;render();toast(e.message)}}).then(function(){busy=false});
 }
 
 /* ---------- office (boss) screen ---------- */
@@ -766,8 +884,16 @@ function route(){
 if(DEMO)$('#demoBar').hidden=false;
 window.addEventListener('hashchange',route);
 // Coming back to the app freshens it, at most once a minute.
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&code&&data&&location.hash!=='#office'&&Date.now()-lastFetch>60e3){lastFetch=Date.now();call({a:'me',c:code}).then(function(d){data=d;stale=false;render()}).catch(function(e){if(/code/i.test((e&&e.message)||''))signOut_(e.message)})}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&code&&data&&location.hash!=='#office'&&Date.now()-lastFetch>60e3){lastFetch=Date.now();call({a:'me',c:code}).then(function(d){data=d;stale=false;render();flushQ()}).catch(function(e){if(/code/i.test((e&&e.message)||''))signOut_(e.message)})}});
 route();
+// v4: pull down at the top of a crew screen to refresh.
+(function(){var y0=null,dy=0,el=$('#ptr');
+  function ok(){return code&&data&&location.hash!=='#office'&&window.scrollY<=0}
+  window.addEventListener('touchstart',function(e){y0=ok()&&e.touches.length===1?e.touches[0].clientY:null;dy=0},{passive:true});
+  window.addEventListener('touchmove',function(e){if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy<0){dy=0}
+    el.style.opacity=dy>10?'1':'0';el.style.transform='translate(-50%,'+(Math.min(dy,110)-60)+'px)';el.textContent=dy>80?'Let go to refresh':'Pull down to refresh'},{passive:true});
+  window.addEventListener('touchend',function(){if(y0===null)return;var go=dy>80;y0=null;dy=0;el.style.transform='';el.style.opacity='0';if(go){toast('Refreshing…');signIn(code)}},{passive:true});
+})();
 // v2 speed: the alerts service loads after the screen is up, so it doesn't slow the first open.
 (function(){var done=false;function go(){if(done)return;done=true;loadPush()}
   if('requestIdleCallback' in window)requestIdleCallback(go,{timeout:2500});else setTimeout(go,1200);})();
